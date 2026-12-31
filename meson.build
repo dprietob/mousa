@@ -1,0 +1,77 @@
+project(
+  'logi-linux',
+  ['vala', 'c'],
+  version: '0.1.0',
+  meson_version: '>= 0.62.0',
+  default_options: ['warning_level=2'],
+)
+
+# Fuentes compartidas por la GUI y la herramienta de sondeo, organizadas por
+# módulos como en el resto de proyectos: cada módulo tiene models/ (datos),
+# services/ (lógica sin estado), actions/, controllers/ y ui/.
+shared_sources = files(
+  'src/modules/Hidpp/models/FeatureEntry.vala',
+  'src/modules/Hidpp/models/ControlInfo.vala',
+  'src/modules/Hidpp/models/ControlEvent.vala',
+  'src/modules/Hidpp/services/HidppTransport.vala',
+  'src/modules/Hidpp/services/Hidpp20Client.vala',
+  'src/modules/Devices/models/HidNode.vala',
+  'src/modules/Devices/services/DeviceDiscovery.vala',
+  'src/modules/Input/services/UinputInjector.vala',
+  'src/modules/Remapping/actions/ListControlsAction.vala',
+  'src/modules/Remapping/actions/SetDiversionAction.vala',
+  'src/modules/Remapping/actions/RemapControlAction.vala',
+)
+
+gui_sources = shared_sources + files(
+  'src/Main.vala',
+  'src/Window.vala',
+)
+
+probe_sources = shared_sources + files(
+  'src/ProbeMain.vala',
+)
+
+glib_dep = dependency('glib-2.0', version: '>= 2.76')
+gobject_dep = dependency('gobject-2.0', version: '>= 2.76')
+gtk4_dep = dependency('gtk4', version: '>= 4.12')
+adw_dep = dependency('libadwaita-1', version: '>= 1.4')
+
+vala_args = [
+  '--pkg=posix',
+  '--pkg=linux',
+  '--enable-experimental',
+]
+
+# GUI principal (GTK4 + libadwaita)
+executable(
+  'logi-linux',
+  gui_sources,
+  dependencies: [glib_dep, gobject_dep, gtk4_dep, adw_dep],
+  vala_args: vala_args,
+  install: true,
+)
+
+# Herramienta de sondeo / diagnóstico HID++ (sin GUI)
+executable(
+  'logi-probe',
+  probe_sources,
+  dependencies: [glib_dep, gobject_dep],
+  vala_args: vala_args,
+  install: true,
+)
+
+# Integración con el sistema: permisos sobre hidraw/uinput y carga del
+# módulo uinput al arrancar (ver packaging/).
+install_data(
+  'packaging/99-logi-linux.rules',
+  install_dir: '/usr/lib/udev/rules.d',
+)
+install_data(
+  'packaging/logi-linux.tmpfiles',
+  install_dir: '/usr/lib/tmpfiles.d',
+)
+install_data(
+  'packaging/uinput.modules-load',
+  install_dir: '/usr/lib/modules-load.d',
+)

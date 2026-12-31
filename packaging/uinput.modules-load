@@ -1,0 +1,3 @@
+# logi-linux: cargar el módulo uinput al arrancar para que el dispositivo
+# exista (y reciba su evento udev) desde el inicio.
+uinput
