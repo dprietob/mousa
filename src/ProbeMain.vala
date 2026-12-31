@@ -168,87 +168,26 @@ private void print_device(Hidpp20Client client, uint8 dev, string proto) {
 }
 
 private int probe_node(HidNode? node, string path) {
-	HidrawTransport transport;
+	if (node == null) {
+		stderr.printf("%s: nodo no encontrado en sysfs\n", path);
+		return 2;
+	}
+	DeviceSession[] sessions;
 	try {
-		transport = new HidrawTransport(path);
+		sessions = DeviceConnector.connect_node(node);
 	} catch (Error e) {
 		stderr.printf("%s: %s\n", path, e.message);
 		return 2;
 	}
-
-	// Receptor: el propio receptor no responde a ping HID++ (solo reenvía a
-	// los slots). Se identifica la interfaz HID++ haciendo ping al slot 1:
-	// en ella el receptor contesta (éxito, o trama de error si el slot está
-	// vacío); en las demás interfaces del Bolt hay silencio total.
-	if (node != null && node.is_receiver()) {
-		stdout.printf("%s (%s): buscando dispositivos emparejados...\n", path, node.display_name());
-		// Reintentos: con el dispositivo emparejado dormido, el receptor a
-		// veces no contesta ni con error a la primera.
-		Hidpp20Client first = new Hidpp20Client(transport, 1);
-		string? first_proto = null;
-		bool is_hidpp_iface = false;
-		for (int attempt = 0; attempt < 3 && !is_hidpp_iface; attempt++) {
-			first_proto = first.ping(1500);
-			is_hidpp_iface = first_proto != null || first.last_error_code >= 0;
-		}
-		if (!is_hidpp_iface) {
-			stdout.printf("  sin respuesta (esta interfaz no es la HID++ del receptor)\n");
-			return 1;
-		}
-		int found_slots = 0;
-		if (first_proto != null) {
-			found_slots++;
-			print_device(first, 1, first_proto);
-		}
-		for (uint8 slot = 1; slot <= 6; slot++) {
-			if (slot == 1 && first_proto != null) {
-				continue;
-			}
-			// Paciente: un dispositivo dormido tarda en despertar por radio;
-			// el primer ping lo despierta y los reintentos lo encuentran.
-			string? proto = null;
-			Hidpp20Client? client = null;
-			for (int attempt = 0; attempt < 3 && proto == null; attempt++) {
-				client = new Hidpp20Client(transport, slot);
-				proto = client.ping(1500);
-			}
-			if (proto != null && client != null) {
-				found_slots++;
-				print_device(client, slot, proto);
-			}
-		}
-		return found_slots > 0 ? 0 : 1;
+	if (sessions.length == 0) {
+		stdout.printf("%s (%s): sin respuesta HID++\n", path, node.display_name());
+		return 1;
 	}
-
-	uint8[] candidates;
-	int ping_timeout = 4000; // Bluetooth: el periférico puede tardar en despertar
-	{
-		candidates = { 0xFF, 0x00 }; // 0x00: reintento si el 0xFF adivinado falla
-		if (node != null) {
-			stdout.printf("%s (%s):\n", path, node.display_name());
-		}
+	foreach (DeviceSession session in sessions) {
+		print_device(session.client, session.devnumber, session.protocol);
+		session.close();
 	}
-
-	int found = 0;
-	foreach (uint8 dev in candidates) {
-		if (found > 0 && (node == null || !node.is_receiver())) {
-			break; // en directo basta el primer número que responda
-		}
-		Hidpp20Client client = new Hidpp20Client(transport, dev);
-		if (node == null || !node.is_receiver()) {
-			client.force_long = true; // directo (Bluetooth/USB): solo tramas largas
-		}
-		string? proto = client.ping(ping_timeout);
-		if (proto == null) {
-			continue;
-		}
-		found++;
-		print_device(client, dev, proto);
-	}
-	if (found == 0) {
-		stdout.printf("  sin respuesta HID++ (¿dispositivo apagado o hidraw no HID++?)\n");
-	}
-	return found > 0 ? 0 : 1;
+	return 0;
 }
 
 // Escucha tramas crudas del hidraw durante unos segundos (útil para ver
@@ -416,6 +355,20 @@ int main(string[] args) {
 	if (args.length > 1 && args[1] == "--listen" && args.length > 2) {
 		int secs = args.length > 3 ? int.parse(args[3]) : 10;
 		return listen_node(args[2], secs);
+	}
+
+	if (args.length > 1 && args[1] == "--config-test" && args.length > 2) {
+		try {
+			var profile = RemapProfile.load_from_file(args[2]);
+			stdout.printf("%s: %d mapeos válidos\n", args[2], profile.mappings.length);
+			foreach (var mapping in profile.mappings) {
+				stdout.printf("  %s\n", mapping.to_string());
+			}
+			return 0;
+		} catch (Error e) {
+			stderr.printf("%s: %s\n", args[2], e.message);
+			return 2;
+		}
 	}
 
 	if (args.length > 1 && args[1] == "--uinput-test") {

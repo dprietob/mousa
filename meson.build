@@ -16,11 +16,19 @@ shared_sources = files(
   'src/modules/Hidpp/services/HidppTransport.vala',
   'src/modules/Hidpp/services/Hidpp20Client.vala',
   'src/modules/Devices/models/HidNode.vala',
+  'src/modules/Devices/models/DeviceSession.vala',
   'src/modules/Devices/services/DeviceDiscovery.vala',
+  'src/modules/Devices/services/DeviceConnector.vala',
   'src/modules/Input/services/UinputInjector.vala',
+  'src/modules/Remapping/models/RemapAction.vala',
+  'src/modules/Remapping/models/ControlMapping.vala',
+  'src/modules/Remapping/models/RemapProfile.vala',
+  'src/modules/Remapping/services/KeyCodeNames.vala',
+  'src/modules/Remapping/services/ActionExecutor.vala',
   'src/modules/Remapping/actions/ListControlsAction.vala',
   'src/modules/Remapping/actions/SetDiversionAction.vala',
   'src/modules/Remapping/actions/RemapControlAction.vala',
+  'src/modules/Remapping/controllers/RemapDaemonController.vala',
 )
 
 gui_sources = shared_sources + files(
@@ -34,6 +42,8 @@ probe_sources = shared_sources + files(
 
 glib_dep = dependency('glib-2.0', version: '>= 2.76')
 gobject_dep = dependency('gobject-2.0', version: '>= 2.76')
+gio_dep = dependency('gio-2.0', version: '>= 2.76')
+json_dep = dependency('json-glib-1.0')
 gtk4_dep = dependency('gtk4', version: '>= 4.12')
 adw_dep = dependency('libadwaita-1', version: '>= 1.4')
 
@@ -47,7 +57,7 @@ vala_args = [
 executable(
   'logi-linux',
   gui_sources,
-  dependencies: [glib_dep, gobject_dep, gtk4_dep, adw_dep],
+  dependencies: [glib_dep, gobject_dep, gio_dep, json_dep, gtk4_dep, adw_dep],
   vala_args: vala_args,
   install: true,
 )
@@ -56,9 +66,25 @@ executable(
 executable(
   'logi-probe',
   probe_sources,
-  dependencies: [glib_dep, gobject_dep],
+  dependencies: [glib_dep, gobject_dep, gio_dep, json_dep],
   vala_args: vala_args,
   install: true,
+)
+
+# Daemon de remapeo (segundo plano, pensado para systemd --user)
+executable(
+  'logi-daemon',
+  shared_sources + files('src/DaemonMain.vala'),
+  dependencies: [glib_dep, gobject_dep, gio_dep, json_dep],
+  vala_args: vala_args,
+  install: true,
+)
+
+configure_file(
+  input: 'packaging/logi-linux.service.in',
+  output: 'logi-linux.service',
+  configuration: { 'bindir': get_option('prefix') / get_option('bindir') },
+  install_dir: get_option('prefix') / get_option('libdir') / 'systemd' / 'user',
 )
 
 # Integración con el sistema: permisos sobre hidraw/uinput y carga del

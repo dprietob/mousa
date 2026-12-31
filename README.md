@@ -63,6 +63,23 @@ Notas por transporte:
 ./build/logi-probe --remap-demo /dev/hidraw2 0x02 0x53 90
 ```
 
+## Daemon en segundo plano (systemd --user)
+
+```sh
+cp packaging/mappings.example.json ~/.config/logi-linux/mappings.json  # edítalo a tu gusto
+cp build/logi-daemon ~/.local/bin/
+sed "s|/usr/local/bin|$HOME/.local/bin|" build/logi-linux.service \
+    > ~/.config/systemd/user/logi-linux.service
+systemctl --user daemon-reload
+systemctl --user enable --now logi-linux.service
+journalctl --user -u logi-linux.service -f   # logs del daemon
+```
+
+Cada mapeo del JSON desvía ese control al arrancar el daemon y traduce sus
+pulsaciones a la acción configurada (`key`, `combo`, `mouse_button`,
+`scroll`, `macro`, `command`, `none`). Al parar el servicio se restauran
+los desvíos. Sin systemd: `logi-daemon [--config RUTA] [--duration SEG]`.
+
 ## Estructura
 
 Igual que en el resto de proyectos de la carpeta: módulos por dominio en
@@ -83,6 +100,7 @@ en la raíz de `src/`.
 - [x] Desvío/restauración de controles y device virtual `uinput` (creación verificada)
 - [x] Traducción de notificaciones divertidas a acciones vía uinput
       (demo verificada: Back del MX Master 3S -> BTN_SIDE, retroceso en el navegador)
-- [ ] Gestos (botón Gesture + RAW_XY), macros y perfiles por aplicación
-- [ ] Daemon persistente y perfiles por dispositivo/aplicación
+- [x] Daemon (`logi-daemon`) con configuración JSON de mapeos por dispositivo
+      (verificado: Forward del MX Master 3S -> `KEY_VOLUMEUP` vía daemon)
+- [ ] Gestos (botón Gesture + RAW_XY) y perfiles por aplicación
 - [ ] GUI de configuración tipo Logi Options (ratón y teclado)
