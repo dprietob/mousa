@@ -85,6 +85,9 @@ namespace Mousa.Remapping
                 var diversion = new SetDiversionAction(entry.session.client);
                 foreach (var mapping in entry.mappings) {
                     diversion.execute(mapping.cid, false);
+                    if (mapping.gestures != null) {
+                        diversion.execute_raw_xy(mapping.cid, false);
+                    }
                 }
                 entry.session.close();
             }
@@ -132,6 +135,9 @@ namespace Mousa.Remapping
                     continue;
                 }
                 if (diversion.execute(mapping.cid, true)) {
+                    if (mapping.gestures != null) {
+                        diversion.execute_raw_xy(mapping.cid, true);
+                    }
                     applied_mappings += mapping;
                     this.active_mappings++;
                     stdout.printf("Desviado %s cid=0x%04X -> %s\n",
@@ -149,9 +155,16 @@ namespace Mousa.Remapping
             }
         }
 
+        // Desplazamiento acumulado mínimo (en cuentas del sensor) para
+        // considerar que ha habido gesto en vez de una pulsación simple.
+        private const int GESTURE_THRESHOLD = 50;
+
         private void session_loop(DeviceSession session, int feat_idx)
         {
             uint16 pressed_cid = 0;
+            uint16 gesture_cid = 0;
+            int gesture_dx = 0;
+            int gesture_dy = 0;
             while (this.running) {
                 ControlEvent? ev = session.client.read_event(feat_idx, 250);
                 if (ev == null) {
@@ -159,19 +172,75 @@ namespace Mousa.Remapping
                 }
                 if (ev.kind == ControlEventKind.KEY_PRESS) {
                     ControlMapping? mapping = this.profile.find(session.device_id, ev.cid);
-                    if (mapping != null) {
-                        this.executor.execute_press(mapping.action);
-                        pressed_cid = ev.cid;
+                    if (mapping == null) {
+                        continue;
                     }
-                } else if (ev.kind == ControlEventKind.KEY_RELEASE && pressed_cid != 0) {
-                    ControlMapping? mapping = this.profile.find(session.device_id, pressed_cid);
-                    if (mapping != null) {
-                        this.executor.execute_release(mapping.action);
+                    pressed_cid = ev.cid;
+                    if (mapping.gestures != null) {
+                        // No ejecutar aún: se acumula el movimiento y se
+                        // clasifica al soltar.
+                        gesture_cid = ev.cid;
+                        gesture_dx = 0;
+                        gesture_dy = 0;
+                    } else {
+                        this.executor.execute_press(mapping.action);
+                    }
+                } else if (ev.kind == ControlEventKind.RAW_XY && gesture_cid != 0) {
+                    gesture_dx += ev.dx;
+                    gesture_dy += ev.dy;
+                } else if (ev.kind == ControlEventKind.KEY_RELEASE) {
+                    if (gesture_cid != 0) {
+                        ControlMapping? mapping = this.profile.find(session.device_id, gesture_cid);
+                        RemapAction? gesture_action = null;
+                        if (mapping != null && mapping.gestures != null) {
+                            gesture_action = this.classify_gesture(mapping.gestures, gesture_dx, gesture_dy);
+                        }
+                        if (gesture_action != null) {
+                            stdout.printf("Gesto %s cid=0x%04X dx=%d dy=%d -> %s\n",
+                                session.device_id, gesture_cid, gesture_dx, gesture_dy,
+                                gesture_action.to_string());
+                            this.executor.execute_press(gesture_action);
+                            this.executor.execute_release(gesture_action);
+                        } else if (mapping != null) {
+                            // Pulsación sin desplazamiento: acción normal.
+                            this.executor.execute_press(mapping.action);
+                            this.executor.execute_release(mapping.action);
+                        }
+                        gesture_cid = 0;
+                        gesture_dx = 0;
+                        gesture_dy = 0;
+                    } else if (pressed_cid != 0) {
+                        ControlMapping? mapping = this.profile.find(session.device_id, pressed_cid);
+                        if (mapping != null) {
+                            this.executor.execute_release(mapping.action);
+                        }
                     }
                     pressed_cid = 0;
                 }
-                // RAW_XY se procesará en la fase de gestos.
             }
+        }
+
+        private RemapAction? classify_gesture(GestureActions gestures, int dx, int dy)
+        {
+            int abs_x = dx >= 0 ? dx : -dx;
+            int abs_y = dy >= 0 ? dy : -dy;
+            if (abs_x >= abs_y) {
+                if (dx >= GESTURE_THRESHOLD) {
+                    return gestures.right;
+                }
+                if (dx <= -GESTURE_THRESHOLD) {
+                    return gestures.left;
+                }
+            } else {
+                // En coordenadas rel/from HID, dy negativo es hacia arriba.
+                if (dy <= -GESTURE_THRESHOLD) {
+                    return gestures.up;
+                }
+                if (dy >= GESTURE_THRESHOLD) {
+                    return gestures.down;
+                }
+            }
+            return null;
         }
     }
 }

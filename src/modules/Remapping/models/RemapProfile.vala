@@ -61,7 +61,29 @@ namespace Mousa.Remapping
             string device_id = obj.get_string_member("device");
             uint16 cid = read_cid(obj);
             var action = read_action(obj.get_object_member("action"));
-            return new ControlMapping(device_id, cid, action);
+            var mapping = new ControlMapping(device_id, cid, action);
+            if (obj.has_member("gestures")) {
+                mapping.gestures = read_gestures(obj.get_object_member("gestures"));
+            }
+            return mapping;
+        }
+
+        private static GestureActions read_gestures(Json.Object obj) throws Error
+        {
+            var gestures = new GestureActions();
+            if (obj.has_member("up")) {
+                gestures.up = read_action(obj.get_object_member("up"));
+            }
+            if (obj.has_member("down")) {
+                gestures.down = read_action(obj.get_object_member("down"));
+            }
+            if (obj.has_member("left")) {
+                gestures.left = read_action(obj.get_object_member("left"));
+            }
+            if (obj.has_member("right")) {
+                gestures.right = read_action(obj.get_object_member("right"));
+            }
+            return gestures;
         }
 
         private static bool is_int_node(Json.Node node)

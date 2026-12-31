@@ -102,5 +102,7 @@ en la raíz de `src/`.
       (demo verificada: Back del MX Master 3S -> BTN_SIDE, retroceso en el navegador)
 - [x] Daemon (`mousa-daemon`) con configuración JSON de mapeos por dispositivo
       (verificado: Forward del MX Master 3S -> `KEY_VOLUMEUP` vía daemon)
-- [ ] Gestos (botón Gesture + RAW_XY) y perfiles por aplicación
+- [x] Gestos del Gesture Button (RAW_XY acumulado -> acción por dirección,
+      con la acción normal como fallback en pulsación simple)
+- [ ] Perfiles por aplicación
 - [ ] GUI de configuración tipo Logi Options (ratón y teclado)

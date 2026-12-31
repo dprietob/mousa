@@ -21,6 +21,7 @@ shared_sources = files(
   'src/modules/Devices/services/DeviceConnector.vala',
   'src/modules/Input/services/UinputInjector.vala',
   'src/modules/Remapping/models/RemapAction.vala',
+  'src/modules/Remapping/models/GestureActions.vala',
   'src/modules/Remapping/models/ControlMapping.vala',
   'src/modules/Remapping/models/RemapProfile.vala',
   'src/modules/Remapping/services/KeyCodeNames.vala',

@@ -2,7 +2,13 @@
   "mappings": [
     { "device": "046d:c548/2", "cid": "0x53", "action": { "type": "mouse_button", "button": "BTN_SIDE" } },
     { "device": "046d:c548/2", "cid": "0x56", "action": { "type": "mouse_button", "button": "BTN_EXTRA" } },
-    { "device": "046d:c548/2", "cid": "0xC3", "action": { "type": "combo", "keys": ["KEY_LEFTCTRL", "KEY_T"] } },
+    { "device": "046d:c548/2", "cid": "0xC3", "action": { "type": "mouse_button", "button": "BTN_SIDE" },
+      "gestures": {
+        "up": { "type": "key", "key": "KEY_VOLUMEUP" },
+        "down": { "type": "key", "key": "KEY_VOLUMEDOWN" },
+        "right": { "type": "combo", "keys": ["KEY_LEFTCTRL", "KEY_T"] },
+        "left": { "type": "combo", "keys": ["KEY_LEFTCTRL", "KEY_LEFTSHIFT", "KEY_T"] }
+      } },
     { "device": "046d:b35b", "cid": "0xE2", "action": { "type": "key", "key": "KEY_VOLUMEUP" } },
     { "device": "046d:b35b", "cid": "0xE3", "action": { "type": "key", "key": "KEY_VOLUMEDOWN" } },
     { "device": "046d:b35b", "cid": "0xE1", "action": { "type": "key", "key": "KEY_PLAYPAUSE" } }

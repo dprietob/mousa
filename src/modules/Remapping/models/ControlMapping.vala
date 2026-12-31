@@ -9,6 +9,8 @@ namespace Mousa.Remapping
         public string device_id { get; set; default = ""; }
         public uint16 cid { get; set; default = 0; }
         public RemapAction action { get; set; }
+        // Acciones por dirección si se mantiene pulsado y se mueve el ratón.
+        public GestureActions gestures { get; set; default = null; }
 
         public ControlMapping(string device_id, uint16 cid, RemapAction action)
         {
