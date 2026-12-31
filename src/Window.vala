@@ -1,19 +1,19 @@
-using LogiLinux.Devices;
+using Mousa.Devices;
 
-namespace LogiLinux {
+namespace Mousa {
 
 public class Window : Gtk.ApplicationWindow {
 	private Gtk.ListBox listbox;
 
 	public Window(Gtk.Application app) {
-		Object(application: app, title: "Logi Linux", width_request: 520, height_request: 420);
+		Object(application: app, title: "Mousa", width_request: 520, height_request: 420);
 		this.build_ui();
 		this.refresh();
 	}
 
 	private void build_ui() {
 		var header = new Adw.HeaderBar();
-		header.title_widget = new Adw.WindowTitle("Logi Linux", "Configuración de dispositivos Logitech");
+		header.title_widget = new Adw.WindowTitle("Mousa", "Configuración de dispositivos Logitech");
 
 		var refresh_btn = new Gtk.Button.with_label("Actualizar");
 		refresh_btn.clicked.connect(this.refresh);
@@ -35,7 +35,7 @@ public class Window : Gtk.ApplicationWindow {
 
 		var hint = new Gtk.Label(
 			"Los dispositivos emparejados en el receptor Bolt/Unifying aparecen al sondear el receptor.\n" +
-			"Para acceder a HID++ instala la regla udev de packaging/99-logi-linux.rules con sudo, " +
+			"Para acceder a HID++ instala la regla udev de packaging/99-mousa.rules con sudo, " +
 			"añade tu usuario al grupo «input» y re-inicia sesión.");
 		hint.wrap = true;
 		hint.margin_top = 14;

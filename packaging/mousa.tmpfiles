@@ -1,4 +1,4 @@
-# logi-linux: /dev/uinput aparece con root:root porque el módulo «uinput» no
+# mousa: /dev/uinput aparece con root:root porque el módulo «uinput» no
 # se carga en el arranque y su evento udev no llega a aplicar la regla
 # (udevadm trigger además ignora los dispositivos virtuales). Esta línea
 # tmpfiles ajusta el nodo en cada arranque; complementa a la regla udev.

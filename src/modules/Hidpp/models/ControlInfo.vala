@@ -1,4 +1,4 @@
-namespace LogiLinux.Hidpp
+namespace Mousa.Hidpp
 {
 
     // Un control reprogramable (botón del ratón o tecla especial del teclado)

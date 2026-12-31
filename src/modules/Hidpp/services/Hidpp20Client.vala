@@ -1,4 +1,4 @@
-namespace LogiLinux.Hidpp {
+namespace Mousa.Hidpp {
 
 public class Hidpp20Client : Object {
 	public HidppTransport transport { get; private set; }

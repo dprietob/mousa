@@ -1,6 +1,6 @@
-using LogiLinux.Hidpp;
+using Mousa.Hidpp;
 
-namespace LogiLinux.Devices
+namespace Mousa.Devices
 {
 
     // Conexión abierta con un dispositivo HID++ (slot de receptor o directo).

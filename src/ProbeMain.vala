@@ -1,16 +1,16 @@
 /*
- * logi-probe: lista nodos HID de Logitech y sondea HID++ 2.0.
+ * mousa-probe: lista nodos HID de Logitech y sondea HID++ 2.0.
  *
- *   logi-probe --list             (defecto) enumera vía sysfs, sin privilegios
- *   logi-probe --probe [/dev/hidrawN]
+ *   mousa-probe --list             (defecto) enumera vía sysfs, sin privilegios
+ *   mousa-probe --probe [/dev/hidrawN]
  *                                  ping + enumeración de features por HID++
  *                                  (necesita permiso sobre hidraw: ver udev)
- *   logi-probe --self-test         prueba el cliente con un transporte simulado
+ *   mousa-probe --self-test         prueba el cliente con un transporte simulado
  */
-using LogiLinux.Hidpp;
-using LogiLinux.Devices;
-using LogiLinux.Remapping;
-using LogiLinux.Input;
+using Mousa.Hidpp;
+using Mousa.Devices;
+using Mousa.Remapping;
+using Mousa.Input;
 
 private bool opt_controls = false;
 
@@ -287,7 +287,7 @@ private int divert_listen_node(Array<HidNode> nodes, string path, uint8 devnum, 
 private int run_uinput_test() {
 	var injector = new UinputInjector();
 	try {
-		injector.create("Logi Linux Probe");
+		injector.create("Mousa Probe");
 	} catch (Error e) {
 		stderr.printf("uinput: %s\n", e.message);
 		return 2;
@@ -300,7 +300,7 @@ private int run_uinput_test() {
 		injector.destroy();
 		return 1;
 	}
-	bool found = devices.contains("Logi Linux Probe");
+	bool found = devices.contains("Mousa Probe");
 	injector.destroy();
 	if (!found) {
 		stderr.printf("el dispositivo virtual no apareció en /proc/bus/input/devices\n");
@@ -332,7 +332,7 @@ private int remap_demo_node(Array<HidNode> nodes, string path, uint8 devnum, uin
 	}
 	var injector = new UinputInjector();
 	try {
-		injector.create("Logi Linux Remap");
+		injector.create("Mousa Remap");
 	} catch (Error e) {
 		stderr.printf("uinput: %s\n", e.message);
 		return 2;
@@ -424,6 +424,6 @@ int main(string[] args) {
 		stdout.printf("%-14s %-28s %-10s %04x:%04x%s\n",
 			n.path, n.display_name(), n.transport, n.vid, n.pid, mark);
 	}
-	stdout.printf("\nSondea HID++ con: logi-probe --probe [/dev/hidrawN]\n");
+	stdout.printf("\nSondea HID++ con: mousa-probe --probe [/dev/hidrawN]\n");
 	return 0;
 }

@@ -1,4 +1,4 @@
-namespace LogiLinux.Remapping
+namespace Mousa.Remapping
 {
 
     // Resuelve nombres de teclas/botones («KEY_VOLUMEUP», «BTN_SIDE», «A»,

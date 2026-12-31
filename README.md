@@ -1,4 +1,4 @@
-# Logi Linux
+# Mousa
 
 Alternativa libre a Logi Options+ para configurar dispositivos Logitech
 (MX Master 3S, MX Keys, ...) en Linux, implementada desde cero en Vala.
@@ -21,8 +21,8 @@ La aplicación necesita acceso a los nodos `hidraw` de Logitech y a
 `/dev/uinput`. La regla incluida concede ambos al grupo `input`:
 
 ```sh
-sudo cp packaging/99-logi-linux.rules /etc/udev/rules.d/
-sudo cp packaging/logi-linux.tmpfiles /etc/tmpfiles.d/
+sudo cp packaging/99-mousa.rules /etc/udev/rules.d/
+sudo cp packaging/mousa.tmpfiles /etc/tmpfiles.d/
 sudo cp packaging/uinput.modules-load /etc/modules-load.d/
 sudo udevadm control --reload-rules && sudo udevadm trigger
 sudo usermod -aG input $USER   # re-inicia sesión después
@@ -30,7 +30,7 @@ sudo modprobe uinput           # aplica ya el grupo a /dev/uinput
 ```
 
 El grupo `input` solo entra en vigor al iniciar sesión: en una terminal ya
-abierta ejecuta `newgrp input` antes de usar `logi-probe`. Compruébalo con
+abierta ejecuta `newgrp input` antes de usar `mousa-probe`. Compruébalo con
 `ls -l /dev/hidraw*` (deben salir `root input` con permisos `0660`).
 
 Notas por transporte:
@@ -51,34 +51,34 @@ Notas por transporte:
 ## Uso
 
 ```sh
-./build/logi-linux            # GUI (GTK4)
-./build/logi-probe --list     # enumera nodos HID vía sysfs (sin privilegios)
-./build/logi-probe --probe    # ping HID++ y lista de features por dispositivo
-./build/logi-probe --controls # además, tabla de controles REPROG_CONTROLS_V4
-./build/logi-probe --uinput-test  # crea y destruye un dispositivo virtual
-./build/logi-probe --self-test  # prueba el cliente HID++ con transporte simulado
+./build/mousa            # GUI (GTK4)
+./build/mousa-probe --list     # enumera nodos HID vía sysfs (sin privilegios)
+./build/mousa-probe --probe    # ping HID++ y lista de features por dispositivo
+./build/mousa-probe --controls # además, tabla de controles REPROG_CONTROLS_V4
+./build/mousa-probe --uinput-test  # crea y destruye un dispositivo virtual
+./build/mousa-probe --self-test  # prueba el cliente HID++ con transporte simulado
 # Desvía un control y escucha sus notificaciones (pulsar físicamente el botón):
-./build/logi-probe --divert-listen /dev/hidraw2 0x02 0x53 30
+./build/mousa-probe --divert-listen /dev/hidraw2 0x02 0x53 30
 # Demo extremo a extremo: Back (0x53) desviado -> BTN_SIDE vía uinput
-./build/logi-probe --remap-demo /dev/hidraw2 0x02 0x53 90
+./build/mousa-probe --remap-demo /dev/hidraw2 0x02 0x53 90
 ```
 
 ## Daemon en segundo plano (systemd --user)
 
 ```sh
-cp packaging/mappings.example.json ~/.config/logi-linux/mappings.json  # edítalo a tu gusto
-cp build/logi-daemon ~/.local/bin/
-sed "s|/usr/local/bin|$HOME/.local/bin|" build/logi-linux.service \
-    > ~/.config/systemd/user/logi-linux.service
+cp packaging/mappings.example.json ~/.config/mousa/mappings.json  # edítalo a tu gusto
+cp build/mousa-daemon ~/.local/bin/
+sed "s|/usr/local/bin|$HOME/.local/bin|" build/mousa.service \
+    > ~/.config/systemd/user/mousa.service
 systemctl --user daemon-reload
-systemctl --user enable --now logi-linux.service
-journalctl --user -u logi-linux.service -f   # logs del daemon
+systemctl --user enable --now mousa.service
+journalctl --user -u mousa.service -f   # logs del daemon
 ```
 
 Cada mapeo del JSON desvía ese control al arrancar el daemon y traduce sus
 pulsaciones a la acción configurada (`key`, `combo`, `mouse_button`,
 `scroll`, `macro`, `command`, `none`). Al parar el servicio se restauran
-los desvíos. Sin systemd: `logi-daemon [--config RUTA] [--duration SEG]`.
+los desvíos. Sin systemd: `mousa-daemon [--config RUTA] [--duration SEG]`.
 
 ## Estructura
 
@@ -89,7 +89,7 @@ en la raíz de `src/`.
 
 - `src/modules/Hidpp/` — transporte hidraw y cliente HID++ 2.0.
 - `src/modules/Devices/` — modelo de nodo HID y descubrimiento por sysfs.
-- `src/ProbeMain.vala` — herramienta de diagnóstico (`logi-probe`).
+- `src/ProbeMain.vala` — herramienta de diagnóstico (`mousa-probe`).
 
 ## Estado
 
@@ -100,7 +100,7 @@ en la raíz de `src/`.
 - [x] Desvío/restauración de controles y device virtual `uinput` (creación verificada)
 - [x] Traducción de notificaciones divertidas a acciones vía uinput
       (demo verificada: Back del MX Master 3S -> BTN_SIDE, retroceso en el navegador)
-- [x] Daemon (`logi-daemon`) con configuración JSON de mapeos por dispositivo
+- [x] Daemon (`mousa-daemon`) con configuración JSON de mapeos por dispositivo
       (verificado: Forward del MX Master 3S -> `KEY_VOLUMEUP` vía daemon)
 - [ ] Gestos (botón Gesture + RAW_XY) y perfiles por aplicación
 - [ ] GUI de configuración tipo Logi Options (ratón y teclado)

@@ -14,7 +14,7 @@
  * software_id en 0x8..0xF para poder distinguir respuestas de notificaciones.
  */
 
-namespace LogiLinux.Hidpp {
+namespace Mousa.Hidpp {
 
 // Helper: Vala no permite `arr += otro_array`; hay que redimensionar y copiar.
 public void append_all(ref uint8[] dest, uint8[] src) {
@@ -43,7 +43,7 @@ public class HidrawTransport : Object, HidppTransport {
 		this.fd = Posix.open(path, Posix.O_RDWR | Posix.O_NONBLOCK);
 		if (this.fd < 0) {
 			throw new FileError.FAILED(
-				"No se pudo abrir %s (errno %d). Necesitas permiso sobre el hidraw: instala packaging/99-logi-linux.rules (sudo), añade tu usuario al grupo «input» y re-inicia sesión."
+				"No se pudo abrir %s (errno %d). Necesitas permiso sobre el hidraw: instala packaging/99-mousa.rules (sudo), añade tu usuario al grupo «input» y re-inicia sesión."
 					.printf(path, Posix.errno));
 		}
 	}

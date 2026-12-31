@@ -1,5 +1,5 @@
 project(
-  'logi-linux',
+  'mousa',
   ['vala', 'c'],
   version: '0.1.0',
   meson_version: '>= 0.62.0',
@@ -55,7 +55,7 @@ vala_args = [
 
 # GUI principal (GTK4 + libadwaita)
 executable(
-  'logi-linux',
+  'mousa',
   gui_sources,
   dependencies: [glib_dep, gobject_dep, gio_dep, json_dep, gtk4_dep, adw_dep],
   vala_args: vala_args,
@@ -64,7 +64,7 @@ executable(
 
 # Herramienta de sondeo / diagnóstico HID++ (sin GUI)
 executable(
-  'logi-probe',
+  'mousa-probe',
   probe_sources,
   dependencies: [glib_dep, gobject_dep, gio_dep, json_dep],
   vala_args: vala_args,
@@ -73,7 +73,7 @@ executable(
 
 # Daemon de remapeo (segundo plano, pensado para systemd --user)
 executable(
-  'logi-daemon',
+  'mousa-daemon',
   shared_sources + files('src/DaemonMain.vala'),
   dependencies: [glib_dep, gobject_dep, gio_dep, json_dep],
   vala_args: vala_args,
@@ -81,8 +81,8 @@ executable(
 )
 
 configure_file(
-  input: 'packaging/logi-linux.service.in',
-  output: 'logi-linux.service',
+  input: 'packaging/mousa.service.in',
+  output: 'mousa.service',
   configuration: { 'bindir': get_option('prefix') / get_option('bindir') },
   install_dir: get_option('prefix') / get_option('libdir') / 'systemd' / 'user',
 )
@@ -90,11 +90,11 @@ configure_file(
 # Integración con el sistema: permisos sobre hidraw/uinput y carga del
 # módulo uinput al arrancar (ver packaging/).
 install_data(
-  'packaging/99-logi-linux.rules',
+  'packaging/99-mousa.rules',
   install_dir: '/usr/lib/udev/rules.d',
 )
 install_data(
-  'packaging/logi-linux.tmpfiles',
+  'packaging/mousa.tmpfiles',
   install_dir: '/usr/lib/tmpfiles.d',
 )
 install_data(

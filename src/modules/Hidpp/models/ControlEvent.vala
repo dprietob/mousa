@@ -1,4 +1,4 @@
-namespace LogiLinux.Hidpp
+namespace Mousa.Hidpp
 {
 
     public enum ControlEventKind

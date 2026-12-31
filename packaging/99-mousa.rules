@@ -1,9 +1,9 @@
-# logi-linux: acceso a HID++ de Logitech y a /dev/uinput para el grupo "input".
-# Instalar:  sudo cp packaging/99-logi-linux.rules /etc/udev/rules.d/
+# mousa: acceso a HID++ de Logitech y a /dev/uinput para el grupo "input".
+# Instalar:  sudo cp packaging/99-mousa.rules /etc/udev/rules.d/
 #            sudo udevadm control --reload-rules && sudo udevadm trigger
 #            sudo usermod -aG input $USER
 # OJO: el grupo «input» solo se aplica al iniciar sesión. En una terminal ya
-# abierta usa «newgrp input» antes de ejecutar logi-probe, o re-inicia sesión.
+# abierta usa «newgrp input» antes de ejecutar mousa-probe, o re-inicia sesión.
 # Receptores USB (Bolt/Unifying) y dispositivos USB directos:
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", MODE="0660", GROUP="input"
 # Dispositivos HID Bluetooth (p. ej. MX Keys): sin atributo idVendor USB;

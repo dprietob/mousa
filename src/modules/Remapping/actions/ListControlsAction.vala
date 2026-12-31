@@ -1,6 +1,6 @@
-using LogiLinux.Hidpp;
+using Mousa.Hidpp;
 
-namespace LogiLinux.Remapping
+namespace Mousa.Remapping
 {
 
     // Lee la tabla de controles reprogramables del dispositivo y el estado

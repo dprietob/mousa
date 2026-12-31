@@ -1,6 +1,6 @@
-using LogiLinux.Hidpp;
+using Mousa.Hidpp;
 
-namespace LogiLinux.Remapping
+namespace Mousa.Remapping
 {
 
     // Desvía (o restaura) un control: una vez divertido, sus pulsaciones

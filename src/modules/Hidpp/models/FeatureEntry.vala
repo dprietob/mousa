@@ -1,4 +1,4 @@
-namespace LogiLinux.Hidpp {
+namespace Mousa.Hidpp {
 
 public class FeatureEntry : Object {
 	public uint8 index;

@@ -1,4 +1,4 @@
-namespace LogiLinux.Remapping
+namespace Mousa.Remapping
 {
 
     public enum RemapActionKind

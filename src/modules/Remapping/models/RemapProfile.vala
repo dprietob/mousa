@@ -1,4 +1,4 @@
-namespace LogiLinux.Remapping
+namespace Mousa.Remapping
 {
 
     // Perfil de remapeo: lista de asignaciones control -> acción leídas de

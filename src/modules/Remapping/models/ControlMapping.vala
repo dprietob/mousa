@@ -1,4 +1,4 @@
-namespace LogiLinux.Remapping
+namespace Mousa.Remapping
 {
 
     // Asignación de un control de un dispositivo a una acción.

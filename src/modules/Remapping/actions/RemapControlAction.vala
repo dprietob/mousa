@@ -1,7 +1,7 @@
-using LogiLinux.Hidpp;
-using LogiLinux.Input;
+using Mousa.Hidpp;
+using Mousa.Input;
 
-namespace LogiLinux.Remapping
+namespace Mousa.Remapping
 {
 
     // Bucle de remapeo: desvía un control y traduce sus pulsaciones a

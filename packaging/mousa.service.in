@@ -1,0 +1,11 @@
+[Unit]
+Description=Mousa remapping daemon
+After=bluetooth.target
+
+[Service]
+Type=simple
+ExecStart=@bindir@/mousa-daemon --config %h/.config/mousa/mappings.json
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

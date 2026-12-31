@@ -1,4 +1,4 @@
-namespace LogiLinux.Input
+namespace Mousa.Input
 {
 
     // Crea un teclado+ratón virtuales con /dev/uinput y emite eventos.

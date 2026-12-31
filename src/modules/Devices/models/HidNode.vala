@@ -6,7 +6,7 @@
  * receptor con su número de dispositivo (0x01..0x06).
  */
 
-namespace LogiLinux.Devices {
+namespace Mousa.Devices {
 
 public class HidNode : Object {
 	public string path;        // /dev/hidrawN

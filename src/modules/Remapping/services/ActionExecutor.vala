@@ -1,6 +1,6 @@
-using LogiLinux.Input;
+using Mousa.Input;
 
-namespace LogiLinux.Remapping
+namespace Mousa.Remapping
 {
 
     // Ejecuta las acciones configuradas sobre el dispositivo virtual uinput.

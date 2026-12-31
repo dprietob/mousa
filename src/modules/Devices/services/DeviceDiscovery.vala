@@ -1,4 +1,4 @@
-namespace LogiLinux.Devices {
+namespace Mousa.Devices {
 
 public class DeviceDiscovery : Object
 {

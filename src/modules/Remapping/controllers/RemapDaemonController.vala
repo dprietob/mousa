@@ -1,8 +1,8 @@
-using LogiLinux.Hidpp;
-using LogiLinux.Devices;
-using LogiLinux.Input;
+using Mousa.Hidpp;
+using Mousa.Devices;
+using Mousa.Input;
 
-namespace LogiLinux.Remapping
+namespace Mousa.Remapping
 {
 
     // Sesión de dispositivo con sus mapeos ya desviados.

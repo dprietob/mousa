@@ -1,16 +1,16 @@
-using LogiLinux.Remapping;
-using LogiLinux.Input;
+using Mousa.Remapping;
+using Mousa.Input;
 
-// logi-daemon: aplica el perfil de remapeo y traduce eventos en segundo plano.
+// mousa-daemon: aplica el perfil de remapeo y traduce eventos en segundo plano.
 //
-//   logi-daemon [--config RUTA] [--duration SEG]
+//   mousa-daemon [--config RUTA] [--duration SEG]
 //
 // Sin --duration corre hasta recibir SIGINT/SIGTERM (pensado para el
 // servicio systemd --user). --duration existe para pruebas acotadas.
 int main(string[] args)
 {
     string config_path = Path.build_filename(
-        Environment.get_home_dir(), ".config", "logi-linux", "mappings.json");
+        Environment.get_home_dir(), ".config", "mousa", "mappings.json");
     int duration = 0;
 
     for (int i = 1; i < args.length; i++) {
@@ -39,7 +39,7 @@ int main(string[] args)
 
     var injector = new UinputInjector();
     try {
-        injector.create("Logi Linux Remap");
+        injector.create("Mousa Remap");
     } catch (Error e) {
         stderr.printf("uinput: %s\n", e.message);
         return 2;

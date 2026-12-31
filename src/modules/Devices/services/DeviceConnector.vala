@@ -1,6 +1,6 @@
-using LogiLinux.Hidpp;
+using Mousa.Hidpp;
 
-namespace LogiLinux.Devices
+namespace Mousa.Devices
 {
 
     // Abre sesiones HID++ con los dispositivos detrás de un nodo hidraw.
