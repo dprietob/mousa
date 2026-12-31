@@ -13,6 +13,7 @@ using Mousa.Remapping;
 using Mousa.Input;
 
 private bool opt_controls = false;
+private bool opt_settings = false;
 
 private int parse_hex_value(string s_in) {
 	string s = s_in;
@@ -163,6 +164,28 @@ private void print_device(Hidpp20Client client, uint8 dev, string proto) {
 		var action = new ListControlsAction(client);
 		foreach (ControlInfo c in action.execute()) {
 			stdout.printf("    control: %s\n", c.to_string());
+		}
+	}
+	if (opt_settings) {
+		BacklightInfo? bl = client.get_backlight();
+		if (bl != null) {
+			stdout.printf("    %s\n", bl.to_string());
+		}
+		int fn_swap = client.get_fn_swap();
+		if (fn_swap >= 0) {
+			stdout.printf("    fn_swap=%d\n", fn_swap);
+		}
+		int disable_supported = client.get_disable_supported();
+		if (disable_supported >= 0) {
+			stdout.printf("    disable_keys supported=0x%02X mask=0x%02X\n",
+				disable_supported, client.get_disable_mask());
+		}
+		int platform = client.get_platform();
+		if (platform >= 0) {
+			foreach (OsDescriptor desc in client.get_os_descriptors()) {
+				string current = desc.platform == platform ? " (actual)" : "";
+				stdout.printf("    os: %s%s\n", desc.to_string(), current);
+			}
 		}
 	}
 }
@@ -390,8 +413,9 @@ int main(string[] args) {
 		return remap_demo_node(nodes, args[2], devnum, cid, secs);
 	}
 
-	if (args.length > 1 && (args[1] == "--probe" || args[1] == "--controls")) {
+	if (args.length > 1 && (args[1] == "--probe" || args[1] == "--controls" || args[1] == "--settings")) {
 		opt_controls = args[1] == "--controls";
+		opt_settings = args[1] == "--settings";
 		int rc = 0;
 		if (args.length > 2) {
 			string path = args[2];

@@ -12,5 +12,9 @@
     { "device": "046d:b35b", "cid": "0xE2", "action": { "type": "key", "key": "KEY_VOLUMEUP" } },
     { "device": "046d:b35b", "cid": "0xE3", "action": { "type": "key", "key": "KEY_VOLUMEDOWN" } },
     { "device": "046d:b35b", "cid": "0xE1", "action": { "type": "key", "key": "KEY_PLAYPAUSE" } }
+  ],
+  "settings": [
+    { "device": "046d:b35b", "backlight_enabled": true, "backlight_mode": 0,
+      "fn_swap": false, "disable_keys": [], "os": "windows" }
   ]
 }

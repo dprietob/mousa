@@ -41,15 +41,18 @@ namespace Mousa.Remapping
                 if (ev == null) {
                     continue;
                 }
-                if (ev.kind == ControlEventKind.KEY_PRESS && ev.cid == cid && !is_down) {
-                    this.injector.mouse_button_down((uint16) Linux.Input.BTN_SIDE);
-                    is_down = true;
-                    presses++;
-                    stdout.printf("remap: press cid=0x%04X -> BTN_SIDE down (#%d)\n", cid, presses);
-                } else if (ev.kind == ControlEventKind.KEY_RELEASE && is_down) {
-                    this.injector.mouse_button_up((uint16) Linux.Input.BTN_SIDE);
-                    is_down = false;
-                    stdout.printf("remap: release -> BTN_SIDE up\n");
+                if (ev.kind == ControlEventKind.STATE_CHANGED) {
+                    bool now_down = ev.contains(cid);
+                    if (now_down && !is_down) {
+                        this.injector.mouse_button_down((uint16) Linux.Input.BTN_SIDE);
+                        is_down = true;
+                        presses++;
+                        stdout.printf("remap: press cid=0x%04X -> BTN_SIDE down (#%d)\n", cid, presses);
+                    } else if (!now_down && is_down) {
+                        this.injector.mouse_button_up((uint16) Linux.Input.BTN_SIDE);
+                        is_down = false;
+                        stdout.printf("remap: release -> BTN_SIDE up\n");
+                    }
                 }
             }
             if (is_down) {

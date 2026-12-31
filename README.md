@@ -23,7 +23,7 @@ La aplicación necesita acceso a los nodos `hidraw` de Logitech y a
 ```sh
 sudo cp packaging/99-mousa.rules /etc/udev/rules.d/
 sudo cp packaging/mousa.tmpfiles /etc/tmpfiles.d/
-sudo cp packaging/uinput.modules-load /etc/modules-load.d/
+sudo cp packaging/uinput.conf /etc/modules-load.d/
 sudo udevadm control --reload-rules && sudo udevadm trigger
 sudo usermod -aG input $USER   # re-inicia sesión después
 sudo modprobe uinput           # aplica ya el grupo a /dev/uinput
@@ -104,5 +104,7 @@ en la raíz de `src/`.
       (verificado: Forward del MX Master 3S -> `KEY_VOLUMEUP` vía daemon)
 - [x] Gestos del Gesture Button (RAW_XY acumulado -> acción por dirección,
       con la acción normal como fallback en pulsación simple)
+- [x] Teclado MX Keys: desvío de teclas especiales Fn (verificado: Fn+F7 ->
+      `KEY_VOLUMEUP`) y ajustes BACKLIGHT2 / FnSwap / teclas desactivables / SO
 - [ ] Perfiles por aplicación
 - [ ] GUI de configuración tipo Logi Options (ratón y teclado)

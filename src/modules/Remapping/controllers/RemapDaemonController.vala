@@ -97,7 +97,8 @@ namespace Mousa.Remapping
         private void apply_session(DeviceSession session)
         {
             ControlMapping[] mappings = this.profile.mappings_for(session.device_id);
-            if (mappings.length == 0) {
+            DeviceSettings? settings = this.profile.find_settings(session.device_id);
+            if (mappings.length == 0 && settings == null) {
                 session.close();
                 return;
             }
@@ -148,6 +149,9 @@ namespace Mousa.Remapping
                 }
             }
             entry.mappings = applied_mappings;
+            if (settings != null) {
+                this.apply_device_settings(session, settings);
+            }
             if (entry.mappings.length > 0) {
                 this.applied += entry;
             } else {
@@ -159,9 +163,55 @@ namespace Mousa.Remapping
         // considerar que ha habido gesto en vez de una pulsación simple.
         private const int GESTURE_THRESHOLD = 50;
 
+        private void apply_device_settings(DeviceSession session, DeviceSettings settings)
+        {
+            Hidpp20Client client = session.client;
+            string id = session.device_id;
+
+            if (settings.has_backlight_enabled || settings.backlight_mode >= 0) {
+                BacklightInfo? info = client.get_backlight();
+                if (info != null) {
+                    bool enabled = settings.has_backlight_enabled ? settings.backlight_enabled : info.enabled;
+                    int mode = settings.backlight_mode >= 0 ? settings.backlight_mode : info.mode();
+                    if (client.set_backlight(enabled, mode)) {
+                        stdout.printf("Ajuste %s: backlight enabled=%s mode=%d\n",
+                            id, enabled.to_string(), mode);
+                    } else {
+                        warning("%s: no se pudo aplicar backlight", id);
+                    }
+                }
+            }
+            if (settings.backlight_level >= 0) {
+                if (!client.set_backlight_level((uint8) settings.backlight_level)) {
+                    warning("%s: no se pudo aplicar backlight_level", id);
+                }
+            }
+            if (settings.fn_swap >= 0) {
+                if (client.set_fn_swap(settings.fn_swap == 1)) {
+                    stdout.printf("Ajuste %s: fn_swap=%d\n", id, settings.fn_swap);
+                } else {
+                    warning("%s: no se pudo aplicar fn_swap", id);
+                }
+            }
+            if (settings.disable_mask >= 0) {
+                if (client.set_disable_mask(settings.disable_mask)) {
+                    stdout.printf("Ajuste %s: disable_mask=0x%02X\n", id, settings.disable_mask);
+                } else {
+                    warning("%s: no se pudo aplicar disable_mask", id);
+                }
+            }
+            if (settings.os != "") {
+                if (client.set_os_by_name(settings.os)) {
+                    stdout.printf("Ajuste %s: os=%s\n", id, settings.os);
+                } else {
+                    warning("%s: SO «%s» no disponible en el dispositivo", id, settings.os);
+                }
+            }
+        }
+
         private void session_loop(DeviceSession session, int feat_idx)
         {
-            uint16 pressed_cid = 0;
+            uint16[] pressed = {};
             uint16 gesture_cid = 0;
             int gesture_dx = 0;
             int gesture_dy = 0;
@@ -170,53 +220,82 @@ namespace Mousa.Remapping
                 if (ev == null) {
                     continue;
                 }
-                if (ev.kind == ControlEventKind.KEY_PRESS) {
-                    ControlMapping? mapping = this.profile.find(session.device_id, ev.cid);
-                    if (mapping == null) {
-                        continue;
-                    }
-                    pressed_cid = ev.cid;
-                    if (mapping.gestures != null) {
-                        // No ejecutar aún: se acumula el movimiento y se
-                        // clasifica al soltar.
-                        gesture_cid = ev.cid;
-                        gesture_dx = 0;
-                        gesture_dy = 0;
-                    } else {
-                        this.executor.execute_press(mapping.action);
-                    }
-                } else if (ev.kind == ControlEventKind.RAW_XY && gesture_cid != 0) {
-                    gesture_dx += ev.dx;
-                    gesture_dy += ev.dy;
-                } else if (ev.kind == ControlEventKind.KEY_RELEASE) {
+                if (ev.kind == ControlEventKind.RAW_XY) {
                     if (gesture_cid != 0) {
-                        ControlMapping? mapping = this.profile.find(session.device_id, gesture_cid);
-                        RemapAction? gesture_action = null;
-                        if (mapping != null && mapping.gestures != null) {
-                            gesture_action = this.classify_gesture(mapping.gestures, gesture_dx, gesture_dy);
-                        }
-                        if (gesture_action != null) {
-                            stdout.printf("Gesto %s cid=0x%04X dx=%d dy=%d -> %s\n",
-                                session.device_id, gesture_cid, gesture_dx, gesture_dy,
-                                gesture_action.to_string());
-                            this.executor.execute_press(gesture_action);
-                            this.executor.execute_release(gesture_action);
-                        } else if (mapping != null) {
-                            // Pulsación sin desplazamiento: acción normal.
-                            this.executor.execute_press(mapping.action);
-                            this.executor.execute_release(mapping.action);
-                        }
-                        gesture_cid = 0;
-                        gesture_dx = 0;
-                        gesture_dy = 0;
-                    } else if (pressed_cid != 0) {
-                        ControlMapping? mapping = this.profile.find(session.device_id, pressed_cid);
-                        if (mapping != null) {
-                            this.executor.execute_release(mapping.action);
-                        }
+                        gesture_dx += ev.dx;
+                        gesture_dy += ev.dy;
                     }
-                    pressed_cid = 0;
+                    continue;
                 }
+
+                // STATE_CHANGED: diff entre el conjunto anterior y el nuevo.
+                foreach (uint16 old_cid in pressed) {
+                    if (!ev.contains(old_cid)) {
+                        this.handle_release(session, old_cid, ref gesture_cid, ref gesture_dx, ref gesture_dy);
+                    }
+                }
+                foreach (uint16 new_cid in ev.pressed_cids) {
+                    if (!pressed_contains(pressed, new_cid)) {
+                        this.handle_press(session, new_cid, ref gesture_cid, ref gesture_dx, ref gesture_dy);
+                    }
+                }
+                pressed = ev.pressed_cids;
+            }
+        }
+
+        private static bool pressed_contains(uint16[] pressed, uint16 cid)
+        {
+            foreach (uint16 c in pressed) {
+                if (c == cid) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private void handle_press(DeviceSession session, uint16 cid,
+            ref uint16 gesture_cid, ref int gesture_dx, ref int gesture_dy)
+        {
+            ControlMapping? mapping = this.profile.find(session.device_id, cid);
+            if (mapping == null) {
+                return;
+            }
+            if (mapping.gestures != null) {
+                gesture_cid = cid;
+                gesture_dx = 0;
+                gesture_dy = 0;
+            } else {
+                this.executor.execute_press(mapping.action);
+            }
+        }
+
+        private void handle_release(DeviceSession session, uint16 cid,
+            ref uint16 gesture_cid, ref int gesture_dx, ref int gesture_dy)
+        {
+            if (cid == gesture_cid && gesture_cid != 0) {
+                ControlMapping? mapping = this.profile.find(session.device_id, cid);
+                RemapAction? gesture_action = null;
+                if (mapping != null && mapping.gestures != null) {
+                    gesture_action = this.classify_gesture(mapping.gestures, gesture_dx, gesture_dy);
+                }
+                if (gesture_action != null) {
+                    stdout.printf("Gesto %s cid=0x%04X dx=%d dy=%d -> %s\n",
+                        session.device_id, cid, gesture_dx, gesture_dy,
+                        gesture_action.to_string());
+                    this.executor.execute_press(gesture_action);
+                    this.executor.execute_release(gesture_action);
+                } else if (mapping != null) {
+                    this.executor.execute_press(mapping.action);
+                    this.executor.execute_release(mapping.action);
+                }
+                gesture_cid = 0;
+                gesture_dx = 0;
+                gesture_dy = 0;
+                return;
+            }
+            ControlMapping? mapping = this.profile.find(session.device_id, cid);
+            if (mapping != null && mapping.gestures == null) {
+                this.executor.execute_release(mapping.action);
             }
         }
 

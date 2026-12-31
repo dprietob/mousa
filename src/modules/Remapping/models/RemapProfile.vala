@@ -1,3 +1,5 @@
+using Mousa.Devices;
+
 namespace Mousa.Remapping
 {
 
@@ -7,6 +9,7 @@ namespace Mousa.Remapping
     {
 
         public ControlMapping[] mappings = {};
+        public DeviceSettings[] device_settings = {};
 
         public static RemapProfile load_from_file(string path) throws Error
         {
@@ -23,15 +26,90 @@ namespace Mousa.Remapping
 
             var profile = new RemapProfile();
             var root_object = root.get_object();
-            if (!root_object.has_member("mappings")) {
-                return profile;
+            if (root_object.has_member("mappings")) {
+                ControlMapping[] mappings = {};
+                foreach (var node in root_object.get_array_member("mappings").get_elements()) {
+                    mappings += read_mapping(node.get_object());
+                }
+                profile.mappings = mappings;
             }
-            ControlMapping[] mappings = {};
-            foreach (var node in root_object.get_array_member("mappings").get_elements()) {
-                mappings += read_mapping(node.get_object());
+            if (root_object.has_member("settings")) {
+                DeviceSettings[] settings = {};
+                foreach (var node in root_object.get_array_member("settings").get_elements()) {
+                    settings += read_settings(node.get_object());
+                }
+                profile.device_settings = settings;
             }
-            profile.mappings = mappings;
             return profile;
+        }
+
+        // Ajustes propios de un dispositivo (o null si no hay).
+        public DeviceSettings? find_settings(string device_id)
+        {
+            foreach (var settings in this.device_settings) {
+                if (settings.device_id == device_id) {
+                    return settings;
+                }
+            }
+            return null;
+        }
+
+        private static DeviceSettings read_settings(Json.Object obj) throws Error
+        {
+            var settings = new DeviceSettings();
+            settings.device_id = obj.get_string_member("device");
+            if (obj.has_member("backlight_enabled")) {
+                settings.has_backlight_enabled = true;
+                settings.backlight_enabled = obj.get_boolean_member("backlight_enabled");
+            }
+            if (obj.has_member("backlight_mode")) {
+                Json.Node mode_node = obj.get_member("backlight_mode");
+                if (mode_node.get_node_type() == Json.NodeType.VALUE
+                    && mode_node.get_value_type() == typeof(int64)) {
+                    settings.backlight_mode = (int) mode_node.get_int();
+                } else {
+                    string mode = mode_node.get_string().strip().ascii_up();
+                    if (mode == "AUTO" || mode == "AUTOMATIC") {
+                        settings.backlight_mode = 1;
+                    } else if (mode == "MANUAL") {
+                        settings.backlight_mode = 3;
+                    } else {
+                        settings.backlight_mode = 0;
+                    }
+                }
+            }
+            if (obj.has_member("backlight_level")) {
+                settings.backlight_level = (int) obj.get_int_member("backlight_level");
+            }
+            if (obj.has_member("fn_swap")) {
+                settings.fn_swap = obj.get_boolean_member("fn_swap") ? 1 : 0;
+            }
+            if (obj.has_member("disable_mask")) {
+                settings.disable_mask = (int) obj.get_int_member("disable_mask");
+            } else if (obj.has_member("disable_keys")) {
+                int mask = 0;
+                foreach (var node in obj.get_array_member("disable_keys").get_elements()) {
+                    mask |= disable_bit_for_name(node.get_string());
+                }
+                settings.disable_mask = mask;
+            }
+            if (obj.has_member("os")) {
+                settings.os = obj.get_string_member("os");
+            }
+            return settings;
+        }
+
+        private static int disable_bit_for_name(string name) throws Error
+        {
+            switch (name.strip().ascii_up()) {
+            case "CAPSLOCK": case "CAPS_LOCK": return 0x01;
+            case "NUMLOCK": case "NUM_LOCK": return 0x02;
+            case "SCROLLLOCK": case "SCROLL_LOCK": return 0x04;
+            case "INSERT": case "INS": return 0x08;
+            case "WIN": case "SUPER": case "META": return 0x10;
+            default:
+                throw new IOError.INVALID_DATA("Tecla desactivable no reconocida: «%s»".printf(name));
+            }
         }
 
         // Mapeos aplicables a un dispositivo concreto.

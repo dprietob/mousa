@@ -313,11 +313,19 @@ public class Hidpp20Client : Object {
 		var ev = new ControlEvent();
 		uint8 func = p[1] >> 4;
 		if (func == 0) {
-			ev.cid = (uint16) ((p[2] << 8) | p[3]);
-			ev.kind = ev.cid != 0 ? ControlEventKind.KEY_PRESS : ControlEventKind.KEY_RELEASE;
+			// Lista de u16 BE con los cids actualmente pulsados; 0 = fin.
+			ev.kind = ControlEventKind.STATE_CHANGED;
+			uint16[] pressed = {};
+			for (int i = 2; i + 1 < p.length; i += 2) {
+				uint16 cid = (uint16) ((p[i] << 8) | p[i + 1]);
+				if (cid == 0) {
+					break;
+				}
+				pressed += cid;
+			}
+			ev.pressed_cids = pressed;
 		} else if (func == 1 && p.length >= 6) {
 			ev.kind = ControlEventKind.RAW_XY;
-			ev.cid = 0;
 			ev.dx = signed16(p[2], p[3]);
 			ev.dy = signed16(p[4], p[5]);
 		} else {
@@ -329,6 +337,203 @@ public class Hidpp20Client : Object {
 	private static int16 signed16(uint8 hi, uint8 lo) {
 		int v = (hi << 8) | lo;
 		return (int16) (v >= 32768 ? v - 65536 : v);
+	}
+
+	// --- Ajustes de teclado ---
+
+	// BACKLIGHT2 (0x1982) función 0: leer estado completo (LE).
+	public BacklightInfo? get_backlight() {
+		int feat_idx = this.feature_index(0x1982);
+		if (feat_idx < 0) {
+			return null;
+		}
+		uint8[]? r = this.request((uint8) feat_idx, 0x00, {});
+		if (r == null || r.length < 12) {
+			return null;
+		}
+		var info = new BacklightInfo();
+		info.enabled = r[0] != 0;
+		info.options = r[1];
+		info.supported = r[2];
+		info.effects = (uint16) (r[3] | (r[4] << 8));
+		info.level = r[5];
+		info.duration_hands_out = (uint16) (r[6] | (r[7] << 8));
+		info.duration_hands_in = (uint16) (r[8] | (r[9] << 8));
+		info.duration_powered = (uint16) (r[10] | (r[11] << 8));
+		return info;
+	}
+
+	// BACKLIGHT2 función 1: escribir conservando el resto de campos.
+	public bool set_backlight(bool enabled, int mode) {
+		BacklightInfo? info = this.get_backlight();
+		if (info == null) {
+			return false;
+		}
+		int feat_idx = this.feature_index(0x1982);
+		uint8 options = (uint8) ((info.options & 0x07) | (mode << 3));
+		uint8 level = mode == 3 ? info.level : 0;
+		uint8[] params = {
+			enabled ? 1 : 0, options, 0xFF, level,
+			(uint8) info.duration_hands_out, (uint8) (info.duration_hands_out >> 8),
+			(uint8) info.duration_hands_in, (uint8) (info.duration_hands_in >> 8),
+			(uint8) info.duration_powered, (uint8) (info.duration_powered >> 8)
+		};
+		return this.request((uint8) feat_idx, 0x01, params) != null;
+	}
+
+	public bool set_backlight_level(uint8 level) {
+		BacklightInfo? info = this.get_backlight();
+		if (info == null) {
+			return false;
+		}
+		int feat_idx = this.feature_index(0x1982);
+		int mode = info.mode();
+		uint8[] params = {
+			info.enabled ? 1 : 0, info.options, 0xFF, level,
+			(uint8) info.duration_hands_out, (uint8) (info.duration_hands_out >> 8),
+			(uint8) info.duration_hands_in, (uint8) (info.duration_hands_in >> 8),
+			(uint8) info.duration_powered, (uint8) (info.duration_powered >> 8)
+		};
+		if (mode != 3) {
+			// El nivel solo se aplica en modo manual; se conserva el modo.
+			params[3] = 0;
+		}
+		return this.request((uint8) feat_idx, 0x01, params) != null;
+	}
+
+	// Byte del host actual según HOSTS_INFO (0x1815) función 0, offset 3.
+	private int current_host() {
+		int feat_idx = this.feature_index(0x1815);
+		if (feat_idx < 0) {
+			return 0xFF;
+		}
+		uint8[]? r = this.request((uint8) feat_idx, 0x00, {});
+		if (r == null || r.length < 4) {
+			return 0xFF;
+		}
+		return r[3];
+	}
+
+	// K375S_FN_INVERSION (0x40A3): leer [host] -> valor en el byte 1.
+	// Devuelve -1 si no disponible.
+	public int get_fn_swap() {
+		int feat_idx = this.feature_index(0x40A3);
+		if (feat_idx >= 0) {
+			uint8[]? r = this.request((uint8) feat_idx, 0x00, { (uint8) this.current_host() });
+			if (r != null && r.length >= 2) {
+				return r[1];
+			}
+		}
+		// FN_INVERSION genérica (0x40A0): mismo formato sin prefijo.
+		feat_idx = this.feature_index(0x40A0);
+		if (feat_idx < 0) {
+			return -1;
+		}
+		uint8[]? r = this.request((uint8) feat_idx, 0x00, {});
+		if (r == null || r.length < 1) {
+			return -1;
+		}
+		return r[0];
+	}
+
+	public bool set_fn_swap(bool swap) {
+		int feat_idx = this.feature_index(0x40A3);
+		if (feat_idx >= 0) {
+			uint8[]? r = this.request((uint8) feat_idx, 0x01, {
+				(uint8) this.current_host(), swap ? 1 : 0
+			});
+			return r != null && r.length >= 2 && r[1] == (swap ? 1 : 0);
+		}
+		feat_idx = this.feature_index(0x40A0);
+		if (feat_idx < 0) {
+			return false;
+		}
+		return this.request((uint8) feat_idx, 0x01, { swap ? 1 : 0 }) != null;
+	}
+
+	// KEYBOARD_DISABLE_KEYS (0x4521): soportadas func.0, leer func.1, escribir func.2.
+	public int get_disable_supported() {
+		int feat_idx = this.feature_index(0x4521);
+		if (feat_idx < 0) {
+			return -1;
+		}
+		uint8[]? r = this.request((uint8) feat_idx, 0x00, {});
+		return (r != null && r.length >= 1) ? r[0] : -1;
+	}
+
+	public int get_disable_mask() {
+		int feat_idx = this.feature_index(0x4521);
+		if (feat_idx < 0) {
+			return -1;
+		}
+		uint8[]? r = this.request((uint8) feat_idx, 0x01, {});
+		return (r != null && r.length >= 1) ? r[0] : -1;
+	}
+
+	public bool set_disable_mask(int mask) {
+		int feat_idx = this.feature_index(0x4521);
+		if (feat_idx < 0) {
+			return false;
+		}
+		return this.request((uint8) feat_idx, 0x02, { (uint8) mask }) != null;
+	}
+
+	// MULTIPLATFORM (0x4531): soportadas func.0, descriptor func.1,
+	// leer func.0 (plataforma en el byte 6), escribir func.3 [0xFF, plataforma].
+	public OsDescriptor[] get_os_descriptors() {
+		OsDescriptor[] descriptors = {};
+		int feat_idx = this.feature_index(0x4531);
+		if (feat_idx < 0) {
+			return descriptors;
+		}
+		uint8[]? r = this.request((uint8) feat_idx, 0x00, {});
+		if (r == null || r.length < 3) {
+			return descriptors;
+		}
+		int count = r[2];
+		for (int i = 0; i < count; i++) {
+			uint8[]? d = this.request((uint8) feat_idx, 0x01, { (uint8) i });
+			if (d == null || d.length < 8) {
+				continue;
+			}
+			var desc = new OsDescriptor();
+			desc.platform = d[0];
+			desc.os_flags = (uint16) ((d[2] << 8) | d[3]);
+			desc.low = (uint16) ((d[4] << 8) | d[5]);
+			desc.high = (uint16) ((d[6] << 8) | d[7]);
+			descriptors += desc;
+		}
+		return descriptors;
+	}
+
+	public int get_platform() {
+		int feat_idx = this.feature_index(0x4531);
+		if (feat_idx < 0) {
+			return -1;
+		}
+		uint8[]? r = this.request((uint8) feat_idx, 0x00, {});
+		if (r == null || r.length <= 6) {
+			return -1;
+		}
+		return r[6];
+	}
+
+	public bool set_platform(int platform) {
+		int feat_idx = this.feature_index(0x4531);
+		if (feat_idx < 0) {
+			return false;
+		}
+		return this.request((uint8) feat_idx, 0x03, { 0xFF, (uint8) platform }) != null;
+	}
+
+	public bool set_os_by_name(string os_name) {
+		string want = os_name.strip().ascii_up();
+		foreach (OsDescriptor desc in this.get_os_descriptors()) {
+			if (desc.os_name().ascii_up() == want) {
+				return this.set_platform(desc.platform);
+			}
+		}
+		return false;
 	}
 }
 }

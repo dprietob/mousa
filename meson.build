@@ -13,10 +13,13 @@ shared_sources = files(
   'src/modules/Hidpp/models/FeatureEntry.vala',
   'src/modules/Hidpp/models/ControlInfo.vala',
   'src/modules/Hidpp/models/ControlEvent.vala',
+  'src/modules/Hidpp/models/BacklightInfo.vala',
+  'src/modules/Hidpp/models/OsDescriptor.vala',
   'src/modules/Hidpp/services/HidppTransport.vala',
   'src/modules/Hidpp/services/Hidpp20Client.vala',
   'src/modules/Devices/models/HidNode.vala',
   'src/modules/Devices/models/DeviceSession.vala',
+  'src/modules/Devices/models/DeviceSettings.vala',
   'src/modules/Devices/services/DeviceDiscovery.vala',
   'src/modules/Devices/services/DeviceConnector.vala',
   'src/modules/Input/services/UinputInjector.vala',
@@ -99,6 +102,6 @@ install_data(
   install_dir: '/usr/lib/tmpfiles.d',
 )
 install_data(
-  'packaging/uinput.modules-load',
+  'packaging/uinput.conf',
   install_dir: '/usr/lib/modules-load.d',
 )
