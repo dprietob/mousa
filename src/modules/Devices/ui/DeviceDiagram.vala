@@ -1,9 +1,9 @@
 namespace Mousa.Devices
 {
 
-    // Imagen del dispositivo con una zona clicable por control y, si la
-    // definición lo pide, etiquetas unidas a su zona con una flecha.
-    // Zonas y etiquetas son botones reales: tienen foco, tooltip y teclado.
+    // Imagen del dispositivo con una zona o un aro clicable por control y, si
+    // la definición lo pide, un cartel junto a él con la acción asignada.
+    // Zonas y carteles son botones reales: tienen foco, tooltip y teclado.
     public class DeviceDiagram : Gtk.Widget
     {
 
@@ -16,8 +16,11 @@ namespace Mousa.Devices
             public string name;
         }
 
-        private const int CALLOUT_WIDTH = 150;
+        private const int CALLOUT_WIDTH = 160;
+        private const int MARKER_SIZE = 24;
         private const double MIN_SCALE = 0.45;
+        // Las imágenes altas pueden encoger algo más, hasta este alto.
+        private const double MIN_HEIGHT = 400;
         // Alto máximo en pantalla: más grande no aporta y obliga a hacer scroll.
         private const double MAX_HEIGHT = 560;
 
@@ -39,7 +42,6 @@ namespace Mousa.Devices
         private DeviceDefinition definition;
         private Gdk.Texture? texture = null;
         private Item[] items = {};
-        private uint16 selected_cid = 0;
         // Paso de coordenadas de la definición a píxeles del widget.
         private double scale = 1;
         private double origin_x = 0;
@@ -67,11 +69,11 @@ namespace Mousa.Devices
             item.zone = zone;
             item.name = name;
             item.area = new Gtk.Button();
-            item.area.add_css_class("device-zone");
+            item.area.add_css_class(zone.is_marker() ? "device-marker" : "device-zone");
             item.area.clicked.connect(() => this.control_selected(cid));
             item.area.set_parent(this);
 
-            if (zone.line.length >= 4) {
+            if (zone.has_callout) {
                 var title = new Gtk.Label(name);
                 title.xalign = 0;
                 title.ellipsize = Pango.EllipsizeMode.END;
@@ -85,7 +87,6 @@ namespace Mousa.Devices
                 box.append(item.callout_action);
                 item.callout = new Gtk.Button();
                 item.callout.child = box;
-                item.callout.add_css_class("card");
                 item.callout.add_css_class("device-callout");
                 item.callout.clicked.connect(() => this.control_selected(cid));
                 item.callout.set_parent(this);
@@ -112,14 +113,12 @@ namespace Mousa.Devices
 
         public void select(uint16 cid)
         {
-            this.selected_cid = cid;
             foreach (Item item in this.items) {
                 set_class(item.area, "selected", item.zone.cid == cid);
                 if (item.callout != null) {
                     set_class(item.callout, "selected", item.zone.cid == cid);
                 }
             }
-            this.queue_draw();
         }
 
         private static void set_class(Gtk.Widget widget, string name, bool active)
@@ -131,9 +130,14 @@ namespace Mousa.Devices
             }
         }
 
+        private double min_scale()
+        {
+            return double.min(MIN_SCALE, MIN_HEIGHT / this.definition.canvas_height);
+        }
+
         private double max_scale()
         {
-            return double.max(MIN_SCALE, double.min(1.0, MAX_HEIGHT / this.definition.canvas_height));
+            return double.max(this.min_scale(), double.min(1.0, MAX_HEIGHT / this.definition.canvas_height));
         }
 
         public override Gtk.SizeRequestMode get_request_mode()
@@ -149,14 +153,14 @@ namespace Mousa.Devices
             double w = this.definition.canvas_width;
             double h = this.definition.canvas_height;
             if (orientation == Gtk.Orientation.HORIZONTAL) {
-                minimum = (int) Math.ceil(w * MIN_SCALE);
+                minimum = (int) Math.ceil(w * this.min_scale());
                 natural = (int) Math.ceil(w * this.max_scale());
             } else if (for_size < 0) {
-                minimum = (int) Math.ceil(h * MIN_SCALE);
+                minimum = (int) Math.ceil(h * this.min_scale());
                 natural = (int) Math.ceil(h * this.max_scale());
             } else {
-                natural = (int) Math.ceil(h * (for_size / w).clamp(MIN_SCALE, this.max_scale()));
-                minimum = this._shrinkable ? (int) Math.ceil(h * MIN_SCALE) : natural;
+                natural = (int) Math.ceil(h * (for_size / w).clamp(this.min_scale(), this.max_scale()));
+                minimum = this._shrinkable ? (int) Math.ceil(h * this.min_scale()) : natural;
             }
         }
 
@@ -180,50 +184,41 @@ namespace Mousa.Devices
 
             foreach (Item item in this.items) {
                 DeviceZone zone = item.zone;
-                place(item.area,
-                    this.map_x(zone.x + zone.width / 2), this.map_y(zone.y + zone.height / 2),
-                    (int) (zone.width * this.scale), (int) (zone.height * this.scale), zone.rotation);
+                if (zone.is_marker()) {
+                    place(item.area, this.map_x(zone.x) - MARKER_SIZE / 2.0,
+                        this.map_y(zone.y) - MARKER_SIZE / 2.0, MARKER_SIZE, MARKER_SIZE);
+                } else {
+                    place(item.area, this.map_x(zone.x), this.map_y(zone.y),
+                        (int) (zone.width * this.scale), (int) (zone.height * this.scale));
+                }
                 if (item.callout != null) {
                     this.place_callout(item, width, height);
                 }
             }
         }
 
-        // La etiqueta queda detrás del primer punto de la flecha: encima si
-        // esta baja, a la derecha si va hacia la izquierda, etc.
         private void place_callout(Item item, int width, int height)
         {
-            double[] line = item.zone.line;
-            double x = this.map_x(line[0]);
-            double y = this.map_y(line[1]);
-            double dx = line[2] - line[0];
-            double dy = line[3] - line[1];
+            DeviceZone zone = item.zone;
             int callout_height;
             item.callout.measure(Gtk.Orientation.VERTICAL, CALLOUT_WIDTH, null, out callout_height, null, null);
-            if (dx.abs() > dy.abs()) {
-                x += dx > 0 ? -CALLOUT_WIDTH / 2.0 : CALLOUT_WIDTH / 2.0;
-            } else {
-                y += dy > 0 ? -callout_height / 2.0 : callout_height / 2.0;
-            }
-            // El tamaño de la etiqueta no escala: que no se salga del borde.
-            x = x.clamp(CALLOUT_WIDTH / 2.0, width - CALLOUT_WIDTH / 2.0);
-            y = y.clamp(callout_height / 2.0, height - callout_height / 2.0);
-            place(item.callout, x, y, CALLOUT_WIDTH, callout_height, 0);
+            double x = this.map_x(zone.callout_x) - (zone.callout_on_left ? CALLOUT_WIDTH : 0);
+            double y = this.map_y(zone.callout_y) - callout_height / 2.0;
+            // El tamaño del cartel no escala: que no se salga del borde.
+            place(item.callout,
+                x.clamp(0, double.max(0, width - CALLOUT_WIDTH)),
+                y.clamp(0, double.max(0, height - callout_height)),
+                CALLOUT_WIDTH, callout_height);
         }
 
-        // Coloca un hijo por su centro, girado.
-        private static void place(Gtk.Widget widget, double center_x, double center_y,
-            int width, int height, double rotation)
+        private static void place(Gtk.Widget widget, double x, double y, int width, int height)
         {
             int min_w, min_h;
             widget.measure(Gtk.Orientation.HORIZONTAL, -1, out min_w, null, null, null);
             widget.measure(Gtk.Orientation.VERTICAL, -1, out min_h, null, null, null);
-            int w = int.max(width, min_w);
-            int h = int.max(height, min_h);
-            var center = Graphene.Point() { x = (float) center_x, y = (float) center_y };
-            var corner = Graphene.Point() { x = -w / 2f, y = -h / 2f };
-            widget.allocate(w, h, -1,
-                new Gsk.Transform().translate(center).rotate((float) rotation).translate(corner));
+            var origin = Graphene.Point() { x = (float) x, y = (float) y };
+            widget.allocate(int.max(width, min_w), int.max(height, min_h), -1,
+                new Gsk.Transform().translate(origin));
         }
 
         public override void snapshot(Gtk.Snapshot snapshot)
@@ -238,60 +233,11 @@ namespace Mousa.Devices
             foreach (Item item in this.items) {
                 this.snapshot_child(item.area, snapshot);
             }
-            this.draw_lines(snapshot);
             foreach (Item item in this.items) {
                 if (item.callout != null) {
                     this.snapshot_child(item.callout, snapshot);
                 }
             }
-        }
-
-        private void draw_lines(Gtk.Snapshot snapshot)
-        {
-            var bounds = Graphene.Rect();
-            bounds.init(0, 0, this.get_width(), this.get_height());
-            Cairo.Context cr = snapshot.append_cairo(bounds);
-            Item? selected = null;
-            foreach (Item item in this.items) {
-                if (item.zone.cid == this.selected_cid) {
-                    selected = item;
-                } else {
-                    this.draw_line(cr, item, this.get_color(), 1.2);
-                }
-            }
-            // La seleccionada, la última: por encima de los cruces.
-            if (selected != null) {
-                this.draw_line(cr, selected,
-                    Adw.StyleManager.get_default().get_accent_color_rgba(), 2);
-            }
-        }
-
-        private void draw_line(Cairo.Context cr, Item item, Gdk.RGBA color, double line_width)
-        {
-            const double HEAD = 9;
-            double[] line = item.zone.line;
-            int last = line.length - 2;
-            if (item.callout == null) {
-                return;
-            }
-            double tip_x = this.map_x(line[last]);
-            double tip_y = this.map_y(line[last + 1]);
-            double angle = Math.atan2(line[last + 1] - line[last - 1], line[last] - line[last - 2]);
-
-            Gdk.cairo_set_source_rgba(cr, color);
-            cr.set_line_width(line_width);
-            cr.move_to(this.map_x(line[0]), this.map_y(line[1]));
-            for (int i = 2; i < last; i += 2) {
-                cr.line_to(this.map_x(line[i]), this.map_y(line[i + 1]));
-            }
-            cr.line_to(tip_x - HEAD / 2 * Math.cos(angle), tip_y - HEAD / 2 * Math.sin(angle));
-            cr.stroke();
-
-            cr.move_to(tip_x, tip_y);
-            cr.line_to(tip_x - HEAD * Math.cos(angle - 0.45), tip_y - HEAD * Math.sin(angle - 0.45));
-            cr.line_to(tip_x - HEAD * Math.cos(angle + 0.45), tip_y - HEAD * Math.sin(angle + 0.45));
-            cr.close_path();
-            cr.fill();
         }
 
         public override void dispose()

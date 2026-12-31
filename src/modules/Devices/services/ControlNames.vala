@@ -24,8 +24,8 @@ namespace Mousa.Devices
             case 0x0051: return "Botón derecho";
             case 0x0052: return "Rueda vertical";
             case 0x0053: return "Botón atrás";
-            case 0x0056: return "Botón delante";
-            case 0x00C3: return "Botón de gesto";
+            case 0x0056: return "Botón adelante";
+            case 0x00C3: return "Botón de gestos";
             case 0x00C4: return "Modo de la rueda";
             case 0x00D7: return "Botón de gesto virtual";
             case Mousa.Hidpp.ControlInfo.CID_THUMB_WHEEL: return "Rueda horizontal";

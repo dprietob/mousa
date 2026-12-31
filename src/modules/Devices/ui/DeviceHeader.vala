@@ -3,19 +3,25 @@ using Mousa.Hidpp;
 namespace Mousa.Devices
 {
 
-    // Cabecera: identificación del dispositivo, batería y equipos emparejados.
+    // Cabecera: identificación del dispositivo a la izquierda; batería y equipos
+    // emparejados a la derecha, siempre en el mismo sitio.
     // En ventanas estrechas los equipos bajan a otra fila (orientation).
     public class DeviceHeader : Gtk.Box
     {
+
+        private const int HOST_WIDTH = 164;
 
         // El usuario quiere cambiar la etiqueta de un equipo.
         public signal void host_label_requested(HostInfo host);
 
         public DeviceHeader(DeviceInfo info, HostLabels labels)
         {
-            Object(orientation: Gtk.Orientation.HORIZONTAL, spacing: 16);
+            Object(orientation: Gtk.Orientation.HORIZONTAL, spacing: 32);
             var main = new Gtk.Box(Gtk.Orientation.HORIZONTAL, 32);
-            main.append(make_identity(info));
+            main.hexpand = true;
+            Gtk.Widget identity = make_identity(info);
+            identity.hexpand = true;
+            main.append(identity);
             if (info.battery >= 0) {
                 main.append(make_battery(info));
             }
@@ -37,7 +43,10 @@ namespace Mousa.Devices
         {
             var box = new Gtk.Box(Gtk.Orientation.VERTICAL, 6);
             box.valign = Gtk.Align.CENTER;
-            box.append(make_label(info.name, "title-1"));
+            var name = make_label(info.name, "title-1");
+            name.ellipsize = Pango.EllipsizeMode.END;
+            name.tooltip_text = info.name;
+            box.append(name);
             string[] origin = { info.node_path };
             if (info.slot > 0) {
                 origin += "slot %d".printf(info.slot);
@@ -56,7 +65,7 @@ namespace Mousa.Devices
         {
             var box = new Gtk.Box(Gtk.Orientation.VERTICAL, 6);
             box.valign = Gtk.Align.CENTER;
-            box.halign = Gtk.Align.START;
+            box.halign = Gtk.Align.END;
             box.add_css_class(info.battery_class());
             var row = new Gtk.Box(Gtk.Orientation.HORIZONTAL, 10);
             var icon = new Gtk.Image.from_icon_name(
@@ -83,14 +92,16 @@ namespace Mousa.Devices
         private Gtk.Widget make_hosts(DeviceInfo info, HostLabels labels)
         {
             var row = new Gtk.Box(Gtk.Orientation.HORIZONTAL, 12);
-            row.homogeneous = true;
-            row.hexpand = true;
             row.halign = Gtk.Align.END;
             row.valign = Gtk.Align.CENTER;
             foreach (HostInfo host in info.hosts) {
                 string title = host_title(host, labels.get_label(info.device_id, host.index));
                 var card = new Gtk.Box(Gtk.Orientation.VERTICAL, 6);
-                card.append(make_label("%d. %s".printf(host.index + 1, title), "heading"));
+                // Ancho fijo: un nombre largo se recorta y se ve en el tooltip.
+                var name = make_label("%d. %s".printf(host.index + 1, title), "heading");
+                name.ellipsize = Pango.EllipsizeMode.END;
+                name.max_width_chars = 1;
+                card.append(name);
                 if (host.paired) {
                     var details = new Gtk.Box(Gtk.Orientation.HORIZONTAL, 10);
                     details.append(make_label(host.bus_name(), "caption"));
@@ -105,16 +116,24 @@ namespace Mousa.Devices
                 // pueden etiquetar a mano.
                 if (host.paired && !host.current) {
                     HostInfo target = host;
+                    // La etiqueta puede ocultar el nombre real: enseñar ambos.
+                    string tooltip = title == host.name || host.name == ""
+                        ? title : "%s (%s)".printf(title, host.name);
                     var button = new Gtk.Button();
                     button.child = card;
-                    button.tooltip_text = "%s\nPulsa para cambiar la etiqueta".printf(host.name);
+                    button.tooltip_text = "%s\nPulsa para cambiar la etiqueta".printf(tooltip);
                     button.clicked.connect(() => this.host_label_requested(target));
                     button.add_css_class("card");
                     button.add_css_class("host-card");
+                    button.width_request = HOST_WIDTH;
                     row.append(button);
                 } else {
                     card.add_css_class("card");
                     card.add_css_class("host-card");
+                    card.width_request = HOST_WIDTH;
+                    if (host.paired) {
+                        card.tooltip_text = title;
+                    }
                     row.append(card);
                 }
             }

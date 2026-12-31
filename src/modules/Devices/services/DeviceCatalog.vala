@@ -103,16 +103,14 @@ namespace Mousa.Devices
                     ? Mousa.Hidpp.ControlInfo.CID_THUMB_WHEEL : parse_hex16(cid);
                 zone.x = item.get_double_member("x");
                 zone.y = item.get_double_member("y");
-                zone.width = item.get_double_member("w");
-                zone.height = item.get_double_member("h");
-                zone.rotation = item.get_double_member_with_default("rotation", 0);
-                if (item.has_member("line")) {
-                    double[] line = {};
-                    foreach (var point in item.get_array_member("line").get_elements()) {
-                        line += point.get_array().get_double_element(0);
-                        line += point.get_array().get_double_element(1);
-                    }
-                    zone.line = line;
+                zone.width = item.get_double_member_with_default("w", 0);
+                zone.height = item.get_double_member_with_default("h", 0);
+                if (item.has_member("callout")) {
+                    var callout = item.get_object_member("callout");
+                    zone.has_callout = true;
+                    zone.callout_x = callout.get_double_member("x");
+                    zone.callout_y = callout.get_double_member("y");
+                    zone.callout_on_left = callout.get_string_member("side") == "left";
                 }
                 zones += zone;
             }

@@ -6,12 +6,12 @@ Una carpeta por modelo, con la imagen y un `device.json`:
 {
   "models": ["b034"],
   "image": "image.png",
-  "width": 894,
-  "height": 507,
-  "canvas": { "x": -100, "y": -200, "w": 1290, "h": 850 },
+  "width": 729,
+  "height": 1000,
+  "canvas": { "x": -270, "y": -40, "w": 1190, "h": 1050 },
   "zones": [
-    { "cid": "0x0053", "x": 583, "y": 193, "w": 90, "h": 38, "rotation": -30,
-      "line": [[925, 192], [674, 205]] }
+    { "cid": "0x0053", "x": 291, "y": 628,
+      "callout": { "x": 286, "y": 751, "side": "right" } }
   ]
 }
 ```
@@ -21,14 +21,15 @@ Una carpeta por modelo, con la imagen y un `device.json`:
 - `image`: PNG, JPEG o SVG, con fondo transparente si puede ser.
 - `width` / `height`: sistema de coordenadas de todo lo demás. Lo normal es
   usar el tamaño de la imagen en píxeles.
-- `canvas` (opcional): área total, con margen alrededor de la imagen para las
-  etiquetas. El origen es la esquina de la imagen, así que admite negativos.
-- `zones`: rectángulo clicable de cada control; `x`/`y` es la esquina superior
-  izquierda antes de aplicar `rotation` (grados, opcional) sobre su centro.
+- `canvas` (opcional): área total, con margen alrededor de la imagen para los
+  carteles. El origen es la esquina de la imagen, así que admite negativos.
+- `zones`: un elemento por control. Con `w` y `h` es un rectángulo clicable y
+  `x`/`y` su esquina superior izquierda; sin ellos, un aro centrado en `x`/`y`.
   `cid` es el identificador que muestra `mousa-probe --controls`, o
   `thumb_wheel` para la rueda horizontal.
-- `line` (opcional): añade una etiqueta con flecha. Son los puntos del trazo:
-  el primero nace en la etiqueta y el último es la punta (dos para una recta).
+- `callout` (opcional): cartel con el nombre y la acción. `x`/`y` es el centro
+  de su borde más cercano al control y `side` (`left` o `right`), hacia dónde
+  se extiende. Su tamaño no cambia con el de la imagen.
 
 El primer control de `zones` aparece ya seleccionado.
 

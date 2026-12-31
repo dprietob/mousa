@@ -1,21 +1,29 @@
 namespace Mousa.Devices
 {
 
-    // Zona clicable de la imagen, en las coordenadas de la definición.
+    // Control señalado en la imagen, en las coordenadas de la definición.
     public class DeviceZone : Object
     {
 
         public uint16 cid { get; set; default = 0; }
+        // Con tamaño, rectángulo clicable (x, y = esquina superior izquierda).
+        // Sin tamaño, un aro centrado en x, y.
         public double x { get; set; default = 0; }
         public double y { get; set; default = 0; }
         public double width { get; set; default = 0; }
         public double height { get; set; default = 0; }
-        // Giro en grados sobre el centro de la zona.
-        public double rotation { get; set; default = 0; }
-        // Flecha de la etiqueta a la zona: x0, y0, x1, y1... El primer punto
-        // es donde nace en la etiqueta y el último, la punta. Vacía = la zona
-        // no lleva etiqueta.
-        public double[] line = {};
+
+        // Cartel con el nombre y la acción. El punto es el centro de su borde
+        // más cercano al control; se extiende desde ahí hacia un lado.
+        public bool has_callout { get; set; default = false; }
+        public double callout_x { get; set; default = 0; }
+        public double callout_y { get; set; default = 0; }
+        public bool callout_on_left { get; set; default = false; }
+
+        public bool is_marker()
+        {
+            return this.width <= 0 || this.height <= 0;
+        }
     }
 
     // Aspecto de un modelo: imagen y zonas (data/devices/<modelo>/device.json).
@@ -28,7 +36,7 @@ namespace Mousa.Devices
         // se sustituye por otra de distinta resolución no hay que tocarlas.
         public double width { get; set; default = 0; }
         public double height { get; set; default = 0; }
-        // Área total, con sitio alrededor de la imagen para las etiquetas.
+        // Área total, con sitio alrededor de la imagen para los carteles.
         public double canvas_x { get; set; default = 0; }
         public double canvas_y { get; set; default = 0; }
         public double canvas_width { get; set; default = 0; }
