@@ -34,6 +34,10 @@ namespace Mousa.Devices
                         foreach (DeviceInfo info in infos) {
                             this.devices.append(info);
                         }
+                        // Los ratones primero, sea cual sea el orden de conexión.
+                        this.devices.sort((a, b) =>
+                            (((DeviceInfo) b).kind == DeviceKind.MOUSE ? 1 : 0)
+                            - (((DeviceInfo) a).kind == DeviceKind.MOUSE ? 1 : 0));
                         this.loading = false;
                         this.loaded();
                         return false;
@@ -88,6 +92,8 @@ namespace Mousa.Devices
             var info = new DeviceInfo();
             info.device_id = session.device_id;
 
+            // El nombre lo da el propio dispositivo; si no responde, el que
+            // publica el kernel (solo existe en conexiones directas).
             string? dev_name = client.device_name();
             if (dev_name != null && dev_name != "") {
                 info.name = dev_name;
@@ -96,15 +102,23 @@ namespace Mousa.Devices
             } else {
                 info.name = session.node.display_name();
             }
-
-            if (session.node.is_receiver()) {
-                info.subtitle = "Logi Bolt · slot %d · %s".printf(session.devnumber, session.node.path);
-            } else {
-                info.subtitle = "%s · %s".printf(session.node.transport, session.node.path);
-            }
+            info.kind = DeviceKind.from_code(client.device_type());
+            info.model_ids = client.model_ids();
+            info.connection = session.node.connection_name();
+            info.node_path = session.node.path;
+            info.slot = session.node.is_receiver() ? session.devnumber : 0;
+            info.dpi = client.get_dpi();
+            info.hosts = client.get_hosts();
 
             info.battery = client.battery_level();
-            info.controls = new ListControlsAction(client).execute();
+            ControlInfo[] controls = new ListControlsAction(client).execute();
+            if (client.thumb_wheel_index() >= 0) {
+                var wheel = new ControlInfo();
+                wheel.cid = ControlInfo.CID_THUMB_WHEEL;
+                wheel.flags = ControlInfo.FLAG_DIVERTABLE;
+                controls += wheel;
+            }
+            info.controls = controls;
             info.backlight = client.get_backlight();
             info.fn_swap = client.get_fn_swap();
             info.disable_supported = client.get_disable_supported();

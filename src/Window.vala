@@ -5,565 +5,476 @@ using Mousa.Hidpp;
 namespace Mousa
 {
 
-    // Ventana principal: lista de dispositivos (sidebar) y, a la derecha,
-    // controles + editor de acciones + ajustes del dispositivo seleccionado.
-    // La GUI edita el perfil JSON; el daemon lo aplica al (re)arrancar.
-    public class Window : Gtk.ApplicationWindow
+    // Ventana principal: lista de dispositivos y, a la derecha, la página del
+    // seleccionado. Solo coordina: cada bloque es un widget de su módulo.
+    // La GUI edita la configuración; el daemon la aplica al (re)arrancar.
+    public class Window : Adw.ApplicationWindow
     {
 
         private DevicesController controller;
         private ProfileController profiles;
+        private DeviceCatalog catalog;
+        private HostLabels host_labels;
+
         private Gtk.ListBox device_list;
-        private Gtk.Box detail_box;
-        private Gtk.FlowBox controls_flow;
+        // La página se adapta al ancho disponible (ver show_device).
+        private const double SIDE_BY_SIDE_MIN_WIDTH = 1030;
+        private const int ACTION_PANEL_WIDTH = 350;
+        private Adw.BreakpointBin page;
+        private Adw.Breakpoint? breakpoint = null;
         private Adw.ToastOverlay toast_overlay;
+        private Gtk.Button refresh_button;
 
+        // Página actual (se recrea por dispositivo y al cambiar de perfil).
         private DeviceInfo? current_device = null;
-        private ControlInfo? current_control = null;
-        private ActionEditor? action_editor = null;
-        private GestureEditor? gesture_editor = null;
-
-        // Widgets de ajustes (se recrean por dispositivo).
-        private Gtk.Switch? backlight_switch = null;
-        private Gtk.DropDown? backlight_mode_dropdown = null;
-        private Gtk.SpinButton? backlight_level_spin = null;
-        private Gtk.Switch? fn_switch = null;
-        private Gtk.CheckButton[] disable_checks = {};
-        private uint[] disable_bits = {};
-        private Gtk.DropDown? os_dropdown = null;
-        private OsDescriptor[] os_list = {};
+        private ProfileBar? profile_bar = null;
+        private DeviceDiagram? diagram = null;
+        private ControlGrid? grid = null;
+        private ActionPanel? action_panel = null;
+        private Adw.Clamp? action_clamp = null;
 
         public Window(Gtk.Application app)
         {
-            Object(application: app, title: "Mousa", width_request: 960, height_request: 620);
+            Object(application: app, title: "Mousa", default_width: 1440, default_height: 880);
             string config_path = Path.build_filename(
                 Environment.get_home_dir(), ".config", "mousa", "mappings.json");
             this.profiles = new ProfileController(config_path);
+            this.catalog = new DeviceCatalog();
+            this.host_labels = new HostLabels(Path.build_filename(
+                Path.get_dirname(config_path), "hosts.ini"));
             this.controller = new DevicesController();
             this.controller.loaded.connect(this.on_devices_loaded);
             this.build_ui();
-            this.controller.load_async();
+            this.reload();
         }
 
         private void build_ui()
         {
             var header = new Adw.HeaderBar();
             header.title_widget = new Adw.WindowTitle("Mousa", "Configuración de dispositivos Logitech");
-
-            var refresh_btn = new Gtk.Button.with_label("Actualizar");
-            refresh_btn.clicked.connect(() => this.controller.load_async());
-            header.pack_start(refresh_btn);
-
-            var save_btn = new Gtk.Button.with_label("Guardar");
-            save_btn.add_css_class("suggested-action");
-            save_btn.clicked.connect(this.on_save);
-            header.pack_end(save_btn);
-            this.set_titlebar(header);
-
-            var sidebar_title = new Gtk.Label("<b>Dispositivos</b>");
-            sidebar_title.use_markup = true;
-            sidebar_title.halign = Gtk.Align.START;
-            sidebar_title.margin_start = 12;
-            sidebar_title.margin_top = 12;
-            sidebar_title.margin_bottom = 6;
+            this.refresh_button = new Gtk.Button.from_icon_name("view-refresh-symbolic");
+            this.refresh_button.tooltip_text = "Volver a buscar dispositivos";
+            this.refresh_button.clicked.connect(this.reload);
+            header.pack_start(this.refresh_button);
+            var save_button = new Gtk.Button.with_label("Guardar");
+            save_button.add_css_class("suggested-action");
+            save_button.clicked.connect(this.on_save);
+            header.pack_end(save_button);
 
             this.device_list = new Gtk.ListBox();
-            this.device_list.selection_mode = Gtk.SelectionMode.SINGLE;
+            this.device_list.add_css_class("device-list");
             this.device_list.row_selected.connect(this.on_device_selected);
-            var sidebar_scroll = new Gtk.ScrolledWindow();
-            sidebar_scroll.set_child(this.device_list);
-            sidebar_scroll.width_request = 260;
-            sidebar_scroll.hexpand = false;
-            sidebar_scroll.vexpand = true;
+            var sidebar = new Gtk.ScrolledWindow();
+            sidebar.hscrollbar_policy = Gtk.PolicyType.NEVER;
+            sidebar.child = this.device_list;
+            sidebar.width_request = 180;
 
-            var sidebar = new Gtk.Box(Gtk.Orientation.VERTICAL, 0);
-            sidebar.append(sidebar_title);
-            sidebar.append(sidebar_scroll);
+            this.page = new Adw.BreakpointBin();
+            this.page.width_request = 480;
+            this.page.height_request = 360;
+            this.show_status("Buscando dispositivos…", null);
 
-            this.detail_box = new Gtk.Box(Gtk.Orientation.VERTICAL, 12);
-            this.detail_box.margin_start = 18;
-            this.detail_box.margin_end = 18;
-            this.detail_box.margin_top = 18;
-            this.detail_box.margin_bottom = 18;
-            var detail_scroll = new Gtk.ScrolledWindow();
-            detail_scroll.set_child(this.detail_box);
-            detail_scroll.hexpand = true;
-            detail_scroll.vexpand = true;
-
-            var placeholder = new Gtk.Label("Cargando dispositivos…");
-            placeholder.add_css_class("dim-label");
-            this.detail_box.append(placeholder);
-
-            var main_box = new Gtk.Box(Gtk.Orientation.HORIZONTAL, 0);
-            main_box.append(sidebar);
-            main_box.append(new Gtk.Separator(Gtk.Orientation.VERTICAL));
-            main_box.append(detail_scroll);
+            var paned = new Gtk.Paned(Gtk.Orientation.HORIZONTAL);
+            paned.start_child = sidebar;
+            paned.end_child = this.page;
+            paned.resize_start_child = false;
+            paned.shrink_start_child = false;
+            paned.shrink_end_child = false;
+            paned.position = 270;
 
             this.toast_overlay = new Adw.ToastOverlay();
-            this.toast_overlay.child = main_box;
-            this.set_child(this.toast_overlay);
+            this.toast_overlay.child = paned;
+            var view = new Adw.ToolbarView();
+            view.top_bar_style = Adw.ToolbarStyle.RAISED_BORDER;
+            view.add_top_bar(header);
+            view.content = this.toast_overlay;
+            this.content = view;
+        }
+
+        private void show_status(string title, string? description)
+        {
+            var status = new Adw.StatusPage();
+            status.icon_name = "input-mouse-symbolic";
+            status.title = title;
+            status.description = description;
+            this.page.child = status;
+        }
+
+        private void toast(string message)
+        {
+            var item = new Adw.Toast(message);
+            item.use_markup = false;
+            this.toast_overlay.add_toast(item);
+        }
+
+        // --- Lista de dispositivos ---
+
+        private void reload()
+        {
+            this.refresh_button.sensitive = false;
+            this.controller.load_async();
         }
 
         private void on_devices_loaded()
         {
-            this.clear_listbox(this.device_list);
-            Gtk.ListBoxRow? first_row = null;
+            this.refresh_button.sensitive = true;
+            string? previous = this.current_device != null ? this.current_device.device_id : null;
+            this.current_device = null;
+            this.device_list.remove_all();
+
+            Gtk.ListBoxRow? selected = null;
             for (uint i = 0; i < this.controller.devices.get_n_items(); i++) {
                 var info = (DeviceInfo) this.controller.devices.get_item(i);
-                var row = new Gtk.ListBoxRow();
-                var name_label = new Gtk.Label("<b>%s</b>".printf(info.name));
-                name_label.use_markup = true;
-                name_label.halign = Gtk.Align.START;
-                var sub_label = new Gtk.Label("%s · %s".printf(info.subtitle, info.battery_text()));
-                sub_label.halign = Gtk.Align.START;
-                sub_label.add_css_class("dim-label");
-                sub_label.add_css_class("caption-heading");
-                var text_col = new Gtk.Box(Gtk.Orientation.VERTICAL, 2);
-                text_col.append(name_label);
-                text_col.append(sub_label);
-                string row_icon_name = info.name.contains("Keys")
-                    ? "input-keyboard-symbolic" : "input-mouse-symbolic";
-                var row_icon = new Gtk.Image.from_icon_name(row_icon_name);
-                row_icon.pixel_size = 28;
-                var inner = new Gtk.Box(Gtk.Orientation.HORIZONTAL, 10);
-                inner.margin_top = 8;
-                inner.margin_bottom = 8;
-                inner.margin_start = 12;
-                inner.margin_end = 12;
-                inner.append(row_icon);
-                inner.append(text_col);
-                row.set_child(inner);
+                Gtk.ListBoxRow row = make_device_row(info);
                 this.device_list.append(row);
-                if (first_row == null) {
-                    first_row = row;
+                if (selected == null || info.device_id == previous) {
+                    selected = row;
                 }
             }
-            if (first_row != null) {
-                this.device_list.select_row(first_row);
+            if (selected != null) {
+                this.device_list.select_row(selected);
             } else {
-                this.clear_box(this.detail_box);
-                var empty = new Gtk.Label("No se detecta ningún dispositivo Logitech");
-                this.detail_box.append(empty);
+                this.show_status("No se ha encontrado ningún dispositivo",
+                    "Comprueba que está encendido y conectado a este equipo.");
             }
+        }
+
+        private static Gtk.ListBoxRow make_device_row(DeviceInfo info)
+        {
+            var box = new Gtk.Box(Gtk.Orientation.VERTICAL, 6);
+            string[] lines = { info.name, "%s · %s".printf(info.connection, info.battery_text()) };
+            string[] classes = { "heading", "caption" };
+            for (int i = 0; i < lines.length; i++) {
+                var label = new Gtk.Label(lines[i]);
+                label.xalign = 0;
+                label.ellipsize = Pango.EllipsizeMode.END;
+                label.add_css_class(classes[i]);
+                box.append(label);
+            }
+            var row = new Gtk.ListBoxRow();
+            row.child = box;
+            return row;
         }
 
         private void on_device_selected(Gtk.ListBoxRow? row)
         {
-            if (row == null) {
-                return;
+            if (row != null) {
+                this.show_device((DeviceInfo) this.controller.devices.get_item(row.get_index()));
             }
-            int index = row.get_index();
-            if (index < 0 || index >= (int) this.controller.devices.get_n_items()) {
-                return;
-            }
-            var info = (DeviceInfo) this.controller.devices.get_item((uint) index);
-            this.show_device(info);
         }
+
+        // --- Página del dispositivo ---
 
         private void show_device(DeviceInfo info)
         {
-            this.apply_current_editor();
             this.current_device = info;
-            this.current_control = null;
-            this.action_editor = null;
-            this.gesture_editor = null;
-            this.backlight_switch = null;
-            this.backlight_mode_dropdown = null;
-            this.backlight_level_spin = null;
-            this.fn_switch = null;
-            this.disable_checks = {};
-            this.disable_bits = {};
-            this.os_dropdown = null;
-            this.os_list = {};
+            var box = new Gtk.Box(Gtk.Orientation.VERTICAL, 24);
+            box.margin_start = box.margin_end = 24;
+            box.margin_top = box.margin_bottom = 24;
 
-            this.clear_box(this.detail_box);
+            var header = new DeviceHeader(info, this.host_labels);
+            header.host_label_requested.connect((host) => this.edit_host_label.begin(info, host));
+            header.margin_start = header.margin_end = 24;
+            header.margin_top = header.margin_bottom = 16;
 
-            var header_box = new Gtk.Box(Gtk.Orientation.HORIZONTAL, 14);
-            string icon_name = info.name.contains("Keys")
-                ? "input-keyboard-symbolic" : "input-mouse-symbolic";
-            var icon = new Gtk.Image.from_icon_name(icon_name);
-            icon.pixel_size = 48;
-            icon.valign = Gtk.Align.START;
-            header_box.append(icon);
-
-            var text_box = new Gtk.Box(Gtk.Orientation.VERTICAL, 2);
-            var name_label = new Gtk.Label("<big><b>%s</b></big>".printf(info.name));
-            name_label.use_markup = true;
-            name_label.halign = Gtk.Align.START;
-            text_box.append(name_label);
-            var sub_label = new Gtk.Label(info.subtitle);
-            sub_label.halign = Gtk.Align.START;
-            sub_label.add_css_class("dim-label");
-            text_box.append(sub_label);
-            if (info.battery >= 0) {
-                var battery_row = new Gtk.Box(Gtk.Orientation.HORIZONTAL, 8);
-                var level_bar = new Gtk.LevelBar();
-                level_bar.min_value = 0;
-                level_bar.max_value = 100;
-                level_bar.value = info.battery;
-                level_bar.width_request = 160;
-                level_bar.valign = Gtk.Align.CENTER;
-                battery_row.append(level_bar);
-                battery_row.append(new Gtk.Label(info.battery_text()));
-                text_box.append(battery_row);
-            }
-            header_box.append(text_box);
-            this.detail_box.append(header_box);
-
-            this.build_settings_section(info);
-            this.build_controls_section(info);
-        }
-
-        private void build_settings_section(DeviceInfo info)
-        {
-            bool has_settings = info.backlight != null || info.fn_swap >= 0
-                || info.disable_supported >= 0 || info.os_descriptors.length > 0;
-            if (!has_settings) {
-                return;
-            }
-            DeviceSettings? prof = this.profiles.profile.find_settings(info.device_id);
-
-            var section = new Gtk.Box(Gtk.Orientation.VERTICAL, 8);
-            section.margin_top = 12;
-            var title = new Gtk.Label("<b>Ajustes del dispositivo</b>");
-            title.use_markup = true;
-            title.halign = Gtk.Align.START;
-            section.append(title);
-
-            if (info.backlight != null) {
-                BacklightInfo bl = info.backlight;
-                var row = new Gtk.Box(Gtk.Orientation.HORIZONTAL, 12);
-                row.append(new Gtk.Label("Retroiluminación activada"));
-                bool active = prof != null && prof.has_backlight_enabled
-                    ? prof.backlight_enabled : bl.enabled;
-                this.backlight_switch = new Gtk.Switch();
-                this.backlight_switch.active = active;
-                this.backlight_switch.halign = Gtk.Align.START;
-                row.append(this.backlight_switch);
-                section.append(row);
-
-                int mode = prof != null && prof.backlight_mode >= 0 ? prof.backlight_mode : bl.mode();
-                this.backlight_mode_dropdown = new Gtk.DropDown.from_strings({
-                    "Activada", "Automática", "Manual"
-                });
-                this.backlight_mode_dropdown.selected = mode == 1 ? 1 : (mode == 3 ? 2 : 0);
-                section.append(this.backlight_mode_dropdown);
-
-                double level = prof != null && prof.backlight_level >= 0
-                    ? prof.backlight_level : bl.level;
-                this.backlight_level_spin = new Gtk.SpinButton.with_range(0, 255, 1);
-                this.backlight_level_spin.value = level;
-                var level_row = new Gtk.Box(Gtk.Orientation.HORIZONTAL, 12);
-                level_row.append(new Gtk.Label("Nivel (modo manual)"));
-                level_row.append(this.backlight_level_spin);
-                section.append(level_row);
-            }
-
-            if (info.fn_swap >= 0) {
-                var row = new Gtk.Box(Gtk.Orientation.HORIZONTAL, 12);
-                row.append(new Gtk.Label("F1-F12 ejecutan su función especial por defecto"));
-                this.fn_switch = new Gtk.Switch();
-                this.fn_switch.active = prof != null && prof.fn_swap >= 0
-                    ? prof.fn_swap == 1 : info.fn_swap == 1;
-                this.fn_switch.halign = Gtk.Align.START;
-                row.append(this.fn_switch);
-                section.append(row);
-            }
-
-            if (info.disable_supported >= 0) {
-                string[] names = { "CapsLock", "NumLock", "ScrollLock", "Insert", "Win" };
-                uint[] bits = { 0x01, 0x02, 0x04, 0x08, 0x10 };
-                for (int i = 0; i < names.length; i++) {
-                    if ((info.disable_supported & bits[i]) == 0) {
-                        continue;
-                    }
-                    var check = new Gtk.CheckButton.with_label("Desactivar %s".printf(names[i]));
-                    int mask = prof != null && prof.disable_mask >= 0
-                        ? prof.disable_mask : info.disable_mask;
-                    check.active = mask >= 0 && (mask & bits[i]) != 0;
-                    this.disable_checks += check;
-                    this.disable_bits += bits[i];
-                    section.append(check);
-                }
-            }
-
-            if (info.os_descriptors.length > 0) {
-                this.os_list = info.os_descriptors;
-                string[] labels = {};
-                uint selected = 0;
-                for (uint i = 0; i < this.os_list.length; i++) {
-                    labels += this.os_list[i].os_name();
-                    bool is_current = prof != null && prof.os != ""
-                        ? this.os_list[i].os_name().ascii_up() == prof.os.ascii_up()
-                        : (int) this.os_list[i].platform == info.platform;
-                    if (is_current) {
-                        selected = i;
-                    }
-                }
-                this.os_dropdown = new Gtk.DropDown.from_strings(labels);
-                this.os_dropdown.selected = selected;
-                var row = new Gtk.Box(Gtk.Orientation.HORIZONTAL, 12);
-                row.append(new Gtk.Label("Sistema operativo"));
-                row.append(this.os_dropdown);
-                section.append(row);
-            }
-
-            this.detail_box.append(section);
-        }
-
-        private void build_controls_section(DeviceInfo info)
-        {
-            var title = new Gtk.Label("<b>Controles</b>");
-            title.use_markup = true;
-            title.halign = Gtk.Align.START;
-            title.margin_top = 12;
-            this.detail_box.append(title);
-
-            this.controls_flow = new Gtk.FlowBox();
-            this.controls_flow.selection_mode = Gtk.SelectionMode.NONE;
-            this.controls_flow.max_children_per_line = 2;
-            this.controls_flow.min_children_per_line = 2;
-            this.controls_flow.column_spacing = 8;
-            this.controls_flow.row_spacing = 8;
-            this.controls_flow.homogeneous = true;
-            this.controls_flow.child_activated.connect(this.on_control_activated);
-            string card_icon = info.name.contains("Keys")
-                ? "input-keyboard-symbolic" : "input-mouse-symbolic";
-            foreach (ControlInfo control in info.controls) {
-                ControlMapping? mapping = this.profiles.mapping_for(info.device_id, control.cid);
-                string summary = mapping != null
-                    ? mapping.action.to_string()
-                    : "Nativo (task 0x%04X)".printf(control.task_id);
-                var child = new Gtk.FlowBoxChild();
-                var name_label = new Gtk.Label("<b>%s</b>".printf(ControlNames.name_for_cid(control.cid)));
-                name_label.use_markup = true;
-                name_label.halign = Gtk.Align.START;
-                name_label.wrap = true;
-                var sub_label = new Gtk.Label("cid 0x%04X · %s".printf(control.cid, summary));
-                sub_label.halign = Gtk.Align.START;
-                sub_label.add_css_class("dim-label");
-                sub_label.wrap = true;
-                var inner = new Gtk.Box(Gtk.Orientation.VERTICAL, 2);
-                inner.margin_top = 8;
-                inner.margin_bottom = 8;
-                inner.margin_start = 12;
-                inner.margin_end = 12;
-                var icon = new Gtk.Image.from_icon_name(card_icon);
-                icon.pixel_size = 20;
-                icon.halign = Gtk.Align.START;
-                inner.append(icon);
-                inner.append(name_label);
-                inner.append(sub_label);
-                child.set_child(inner);
-                this.controls_flow.append(child);
-            }
-            this.controls_flow.hexpand = true;
-
-            // Master-detalle: tarjetas a la izquierda, editor a la derecha.
-            var split = new Gtk.Box(Gtk.Orientation.HORIZONTAL, 14);
-            split.append(this.controls_flow);
-
-            var editor_frame = new Gtk.Frame(null);
-            editor_frame.width_request = 320;
-            editor_frame.valign = Gtk.Align.START;
-            var editor_box = new Gtk.Box(Gtk.Orientation.VERTICAL, 8);
-            editor_box.margin_start = 12;
-            editor_box.margin_end = 12;
-            editor_box.margin_top = 12;
-            editor_box.margin_bottom = 12;
-            var editor_title = new Gtk.Label("Acción del control seleccionado");
-            editor_title.halign = Gtk.Align.START;
-            editor_title.add_css_class("dim-label");
-            editor_box.append(editor_title);
-
-            // Acciones rápidas predefinidas (al estilo Logi Options+).
-            var presets_label = new Gtk.Label("<b>Acciones rápidas</b>");
-            presets_label.use_markup = true;
-            presets_label.halign = Gtk.Align.START;
-            editor_box.append(presets_label);
-            var presets_box = new Gtk.Box(Gtk.Orientation.VERTICAL, 4);
-            this.add_preset(presets_box, "Copiar", this.preset_combo({ Linux.Input.KEY_LEFTCTRL, Linux.Input.KEY_C }));
-            this.add_preset(presets_box, "Pegar", this.preset_combo({ Linux.Input.KEY_LEFTCTRL, Linux.Input.KEY_V }));
-            this.add_preset(presets_box, "Cortar", this.preset_combo({ Linux.Input.KEY_LEFTCTRL, Linux.Input.KEY_X }));
-            this.add_preset(presets_box, "Deshacer", this.preset_combo({ Linux.Input.KEY_LEFTCTRL, Linux.Input.KEY_Z }));
-            this.add_preset(presets_box, "Seleccionar todo", this.preset_combo({ Linux.Input.KEY_LEFTCTRL, Linux.Input.KEY_A }));
-            this.add_preset(presets_box, "Pestaña nueva", this.preset_combo({ Linux.Input.KEY_LEFTCTRL, Linux.Input.KEY_T }));
-            this.add_preset(presets_box, "Cerrar pestaña", this.preset_combo({ Linux.Input.KEY_LEFTCTRL, Linux.Input.KEY_W }));
-            this.add_preset(presets_box, "Atrás (navegador)", this.preset_mouse((uint16) Linux.Input.BTN_SIDE));
-            this.add_preset(presets_box, "Adelante (navegador)", this.preset_mouse((uint16) Linux.Input.BTN_EXTRA));
-            this.add_preset(presets_box, "Subir volumen", this.preset_key((uint16) Linux.Input.KEY_VOLUMEUP));
-            this.add_preset(presets_box, "Bajar volumen", this.preset_key((uint16) Linux.Input.KEY_VOLUMEDOWN));
-            this.add_preset(presets_box, "Silencio", this.preset_key((uint16) Linux.Input.KEY_MUTE));
-            this.add_preset(presets_box, "Reproducir/Pausar", this.preset_key((uint16) Linux.Input.KEY_PLAYPAUSE));
-            this.add_preset(presets_box, "Bloquear pantalla", this.preset_combo({ Linux.Input.KEY_LEFTMETA, Linux.Input.KEY_L }));
-            editor_box.append(presets_box);
-
-            this.action_editor = new ActionEditor();
-            editor_box.append(this.action_editor);
-            this.gesture_editor = new GestureEditor();
-            this.gesture_editor.visible = false;
-            editor_box.append(this.gesture_editor);
-            editor_frame.set_child(editor_box);
-            split.append(editor_frame);
-            this.detail_box.append(split);
-        }
-
-        private void add_preset(Gtk.Box box, string label, RemapAction action)
-        {
-            var button = new Gtk.Button.with_label(label);
-            button.halign = Gtk.Align.START;
-            button.clicked.connect(() => {
-                if (this.action_editor != null) {
-                    this.action_editor.set_action(action);
-                }
+            this.profile_bar = new ProfileBar(this.profiles, info.device_id);
+            this.profile_bar.load_requested.connect((name) => {
+                this.change_profile.begin(() => this.profiles.load_profile(info.device_id, name));
             });
-            box.append(button);
+            this.profile_bar.create_requested.connect(() => this.create_profile.begin(info.device_id));
+            this.profile_bar.delete_requested.connect(() => this.delete_profile.begin(info.device_id));
+            this.profile_bar.halign = Gtk.Align.END;
+            box.append(this.profile_bar);
+
+            Gtk.Box split = this.build_controls(info);
+            box.append(split);
+            if (SettingsPanel.has_settings(info)) {
+                box.append(new SettingsPanel(info, this.profiles));
+            }
+
+            // Sin ancho suficiente, cabecera y editor se apilan.
+            if (this.breakpoint != null) {
+                this.page.remove_breakpoint(this.breakpoint);
+            }
+            this.breakpoint = new Adw.Breakpoint(new Adw.BreakpointCondition.length(
+                Adw.BreakpointConditionLengthType.MAX_WIDTH, SIDE_BY_SIDE_MIN_WIDTH, Adw.LengthUnit.PX));
+            this.breakpoint.add_setter(header, "orientation", Gtk.Orientation.VERTICAL);
+            this.breakpoint.add_setter(split, "orientation", Gtk.Orientation.VERTICAL);
+            this.breakpoint.add_setter(this.action_clamp, "maximum-size", int.MAX);
+            // Apilados, el scroll es el de la página: nada encoge ni tiene
+            // scroll propio.
+            this.breakpoint.add_setter(this.action_panel.scroller, "vscrollbar-policy", Gtk.PolicyType.NEVER);
+            if (this.diagram != null) {
+                this.breakpoint.add_setter(this.diagram, "shrinkable", false);
+            }
+            this.page.add_breakpoint(this.breakpoint);
+
+            var scroll = new Gtk.ScrolledWindow();
+            scroll.child = box;
+            scroll.vexpand = true;
+            // La cabecera queda fuera del scroll para estar siempre a la vista.
+            var layout = new Gtk.Box(Gtk.Orientation.VERTICAL, 0);
+            layout.append(header);
+            layout.append(new Gtk.Separator(Gtk.Orientation.HORIZONTAL));
+            layout.append(scroll);
+            this.page.child = layout;
         }
 
-        private RemapAction preset_key(uint16 code)
+        private Gtk.Box build_controls(DeviceInfo info)
         {
-            var action = new RemapAction();
-            action.kind = RemapActionKind.KEY;
-            action.key_code = code;
-            return action;
-        }
+            DeviceDefinition? definition = this.catalog.find(info);
+            this.diagram = definition != null ? new DeviceDiagram(definition) : null;
 
-        private RemapAction preset_mouse(uint16 code)
-        {
-            var action = new RemapAction();
-            action.kind = RemapActionKind.MOUSE_BUTTON;
-            action.mouse_button = code;
-            return action;
-        }
+            // Solo se pueden reasignar los controles que el firmware desvía.
+            ControlInfo[] others = {};
+            string[] fixed_names = {};
+            foreach (ControlInfo control in info.controls) {
+                if (control.has_flag(ControlInfo.FLAG_VIRTUAL)) {
+                    continue;
+                }
+                string name = ControlNames.name_for_cid(control.cid);
+                if (!control.has_flag(ControlInfo.FLAG_DIVERTABLE)) {
+                    fixed_names += name;
+                } else if (definition != null && definition.zone_for(control.cid) != null) {
+                    this.diagram.add_control(control.cid, name);
+                } else {
+                    others += control;
+                }
+            }
 
-        private RemapAction preset_combo(int[] linux_codes)
-        {
-            var action = new RemapAction();
-            action.kind = RemapActionKind.COMBO;
-            uint16[] codes = {};
-            foreach (int code in linux_codes) {
-                codes += (uint16) code;
+            var left = new Gtk.Box(Gtk.Orientation.VERTICAL, 12);
+            left.hexpand = true;
+            if (this.diagram != null) {
+                this.diagram.control_selected.connect(this.on_control_selected);
+                left.append(this.diagram);
             }
-            action.combo_codes = codes;
-            return action;
-        }
+            this.grid = new ControlGrid(others);
+            this.grid.control_selected.connect(this.on_control_selected);
+            this.grid.visible = others.length > 0;
+            left.append(this.grid);
+            if (fixed_names.length > 0) {
+                var note = new Gtk.Label("El dispositivo no permite reasignar: %s."
+                    .printf(string.joinv(", ", fixed_names)));
+                note.wrap = true;
+                note.xalign = 0;
+                note.add_css_class("dim-label");
+                note.add_css_class("caption");
+                left.append(note);
+            }
 
-        private void on_control_activated(Gtk.FlowBoxChild child)
-        {
-            if (this.current_device == null) {
-                return;
-            }
-            int index = child.get_index();
-            if (index < 0 || index >= this.current_device.controls.length) {
-                return;
-            }
-            this.apply_current_editor();
-            ControlInfo control = this.current_device.controls[index];
-            this.current_control = control;
-            ControlMapping? mapping = this.profiles.mapping_for(this.current_device.device_id, control.cid);
-            if (this.action_editor != null) {
-                this.action_editor.set_action(mapping != null ? mapping.action : null);
-            }
-            if (this.gesture_editor != null) {
-                this.gesture_editor.visible = control.cid == 0x00C3;
-                this.gesture_editor.set_gestures(mapping != null ? mapping.gestures : null);
-            }
-        }
+            this.action_panel = new ActionPanel(info.device_id);
+            this.action_panel.mapping_changed.connect(this.on_mapping_changed);
 
-        private void apply_current_editor()
-        {
-            if (this.current_device == null || this.current_control == null
-                || this.action_editor == null) {
-                return;
-            }
-            string device_id = this.current_device.device_id;
-            uint16 cid = this.current_control.cid;
-            RemapAction action = this.action_editor.get_action();
-            GestureActions? gestures = null;
-            if (this.gesture_editor != null && this.gesture_editor.visible) {
-                gestures = this.gesture_editor.get_gestures();
-            }
-            if (action.kind == RemapActionKind.NONE && gestures == null) {
-                this.profiles.remove_mapping(device_id, cid);
+            bool wide = definition != null && definition.is_wide();
+            var split = new Gtk.Box(
+                wide ? Gtk.Orientation.VERTICAL : Gtk.Orientation.HORIZONTAL, 24);
+            split.append(left);
+            if (!wide) {
+                // Lado a lado se ocupa el alto de la ventana: la imagen se
+                // centra y se adapta, y el panel lleva su propio scroll.
+                split.vexpand = true;
+                if (this.diagram != null) {
+                    this.diagram.vexpand = true;
+                    this.diagram.shrinkable = true;
+                }
             } else {
-                var mapping = new ControlMapping(device_id, cid, action);
-                mapping.gestures = gestures;
-                this.profiles.set_mapping(mapping);
+                this.action_panel.scroller.vscrollbar_policy = Gtk.PolicyType.NEVER;
+            }
+            // Al lado de la imagen, ancho fijo: si dependiera del control
+            // seleccionado, la imagen se movería al cambiar de uno a otro.
+            this.action_clamp = new Adw.Clamp();
+            this.action_clamp.child = this.action_panel;
+            this.action_clamp.maximum_size = wide ? int.MAX : ACTION_PANEL_WIDTH;
+            this.action_clamp.tightening_threshold = this.action_clamp.maximum_size;
+            split.append(this.action_clamp);
+            foreach (ControlInfo control in info.controls) {
+                this.update_control(control.cid);
+            }
+            // Empezar con el primer control del dibujo ya seleccionado.
+            if (definition != null && definition.zones.length > 0) {
+                this.on_control_selected(definition.zones[0].cid);
+            }
+            return split;
+        }
+
+        private void on_control_selected(uint16 cid)
+        {
+            foreach (ControlInfo control in this.current_device.controls) {
+                if (control.cid == cid) {
+                    if (this.diagram != null) {
+                        this.diagram.select(cid);
+                    }
+                    this.grid.select(cid);
+                    this.action_panel.show_control(control,
+                        this.profiles.mapping_for(this.current_device.device_id, cid));
+                }
             }
         }
 
-        private void apply_settings_widgets()
+        private void on_mapping_changed(uint16 cid, ControlMapping? mapping)
         {
-            if (this.current_device == null) {
+            if (mapping != null) {
+                this.profiles.set_mapping(mapping);
+            } else {
+                this.profiles.remove_mapping(this.current_device.device_id, cid);
+            }
+            this.update_control(cid);
+        }
+
+        private void update_control(uint16 cid)
+        {
+            ControlMapping? mapping = this.profiles.mapping_for(this.current_device.device_id, cid);
+            string text = ActionLabels.describe_mapping(mapping);
+            if (this.diagram != null) {
+                this.diagram.set_action(cid, text, mapping != null);
+            }
+            this.grid.set_action(cid, text);
+        }
+
+        private async void edit_host_label(DeviceInfo info, HostInfo host)
+        {
+            var entry = new Gtk.Entry();
+            entry.text = this.host_labels.get_label(info.device_id, host.index);
+            entry.placeholder_text = "Por ejemplo, CachyOS";
+            entry.activates_default = true;
+            var dialog = new Adw.AlertDialog("Etiqueta del equipo %d".printf(host.index + 1),
+                "El dispositivo lo conoce como «%s». Déjala vacía para usar lo que comunique."
+                    .printf(host.name));
+            dialog.extra_child = entry;
+            dialog.add_response("cancel", "Cancelar");
+            dialog.add_response("apply", "Aplicar");
+            dialog.set_response_appearance("apply", Adw.ResponseAppearance.SUGGESTED);
+            dialog.default_response = "apply";
+            dialog.close_response = "cancel";
+            if ((yield dialog.choose(this, null)) != "apply") {
                 return;
             }
-            bool any = this.backlight_switch != null || this.fn_switch != null
-                || this.disable_checks.length > 0 || this.os_dropdown != null;
-            if (!any) {
-                return;
+            try {
+                this.host_labels.set_label(info.device_id, host.index, entry.text.strip());
+            } catch (Error e) {
+                this.toast("No se pudo guardar la etiqueta: %s".printf(e.message));
             }
-            DeviceSettings settings = this.profiles.settings_for(this.current_device.device_id);
-            if (this.backlight_switch != null) {
-                settings.has_backlight_enabled = true;
-                settings.backlight_enabled = this.backlight_switch.active;
-                uint sel = this.backlight_mode_dropdown.selected;
-                settings.backlight_mode = sel == 1 ? 1 : (sel == 2 ? 3 : 0);
-            }
-            if (this.backlight_level_spin != null) {
-                settings.backlight_level = (int) this.backlight_level_spin.value;
-            }
-            if (this.fn_switch != null) {
-                settings.fn_swap = this.fn_switch.active ? 1 : 0;
-            }
-            if (this.disable_checks.length > 0) {
-                int mask = 0;
-                for (int i = 0; i < this.disable_checks.length; i++) {
-                    if (this.disable_checks[i].active) {
-                        mask |= (int) this.disable_bits[i];
-                    }
-                }
-                settings.disable_mask = mask;
-            }
-            if (this.os_dropdown != null && this.os_list.length > 0) {
-                uint sel = this.os_dropdown.selected;
-                if (sel < this.os_list.length) {
-                    settings.os = this.os_list[sel].os_name();
-                }
+            if (this.current_device == info) {
+                this.show_device(info);
             }
         }
+
+        // --- Guardar y perfiles ---
 
         private void on_save()
         {
-            this.apply_current_editor();
-            this.apply_settings_widgets();
             try {
                 this.profiles.save();
-                this.show_device(this.current_device);
-                this.toast_overlay.add_toast(new Adw.Toast(
-                    "Perfil guardado. Reinicia el daemon para aplicarlo."));
             } catch (Error e) {
-                this.toast_overlay.add_toast(new Adw.Toast("Error al guardar: %s".printf(e.message)));
+                this.toast("Error al guardar: %s".printf(e.message));
+                return;
+            }
+            this.apply_to_daemon.begin("Guardado");
+        }
+
+        private async void apply_to_daemon(string done)
+        {
+            try {
+                if (yield DaemonService.restart_if_used()) {
+                    this.toast("%s y aplicado".printf(done));
+                } else {
+                    this.toast("%s. El servicio mousa no está activado: aún no se aplica".printf(done));
+                }
+            } catch (Error e) {
+                this.toast("%s, pero no se pudo aplicar: %s".printf(done, e.message));
             }
         }
 
-        private void clear_listbox(Gtk.ListBox listbox)
+        private delegate void ProfileOperation() throws Error;
+
+        // Ejecuta una operación que cambia el perfil activo, resolviendo
+        // antes los cambios sin guardar del dispositivo.
+        private async void change_profile(owned ProfileOperation operation)
         {
-            Gtk.Widget? child = listbox.get_first_child();
-            while (child != null) {
-                Gtk.Widget? next = child.get_next_sibling();
-                listbox.remove(child);
-                child = next;
+            DeviceInfo info = this.current_device;
+            try {
+                if (yield this.resolve_unsaved(info.device_id)) {
+                    operation();
+                    this.apply_to_daemon.begin(
+                        "Perfil «%s» cargado".printf(this.profiles.active_name(info.device_id)));
+                }
+            } catch (Error e) {
+                this.toast("No se pudo cambiar el perfil: %s".printf(e.message));
+            }
+            // También al cancelar: el selector debe volver al perfil activo.
+            if (this.current_device == info) {
+                this.show_device(info);
             }
         }
 
-        private void clear_box(Gtk.Box box)
+        // Devuelve false si el usuario cancela.
+        private async bool resolve_unsaved(string device_id) throws Error
         {
-            Gtk.Widget? child = box.get_first_child();
-            while (child != null) {
-                Gtk.Widget? next = child.get_next_sibling();
-                box.remove(child);
-                child = next;
+            if (!this.profiles.is_dirty(device_id)) {
+                return true;
             }
+            var dialog = new Adw.AlertDialog("¿Guardar los cambios?",
+                "El perfil «%s» tiene cambios sin guardar.".printf(this.profiles.active_name(device_id)));
+            dialog.add_response("cancel", "Cancelar");
+            dialog.add_response("discard", "Descartar");
+            dialog.add_response("save", "Guardar");
+            dialog.set_response_appearance("discard", Adw.ResponseAppearance.DESTRUCTIVE);
+            dialog.set_response_appearance("save", Adw.ResponseAppearance.SUGGESTED);
+            dialog.default_response = "save";
+            dialog.close_response = "cancel";
+            switch (yield dialog.choose(this, null)) {
+            case "save":
+                this.profiles.save();
+                return true;
+            case "discard":
+                this.profiles.discard(device_id);
+                return true;
+            default:
+                return false;
+            }
+        }
+
+        private async void create_profile(string device_id)
+        {
+            var entry = new Gtk.Entry();
+            entry.placeholder_text = "Nombre del perfil";
+            entry.activates_default = true;
+            var dialog = new Adw.AlertDialog("Añadir perfil",
+                "Empieza como una copia del perfil actual.");
+            dialog.extra_child = entry;
+            dialog.add_response("cancel", "Cancelar");
+            dialog.add_response("create", "Añadir");
+            dialog.set_response_appearance("create", Adw.ResponseAppearance.SUGGESTED);
+            dialog.default_response = "create";
+            dialog.close_response = "cancel";
+            dialog.set_response_enabled("create", false);
+            string[] existing = this.profiles.profile_names(device_id);
+            entry.changed.connect(() => {
+                string text = entry.text.strip();
+                dialog.set_response_enabled("create", text != "" && !(text in existing));
+            });
+            if ((yield dialog.choose(this, null)) != "create") {
+                return;
+            }
+            string name = entry.text.strip();
+            yield this.change_profile(() => this.profiles.create_profile(device_id, name));
+        }
+
+        private async void delete_profile(string device_id)
+        {
+            var dialog = new Adw.AlertDialog("¿Eliminar el perfil?",
+                "Se eliminará «%s» y se cargará otro perfil del dispositivo."
+                    .printf(this.profiles.active_name(device_id)));
+            dialog.add_response("cancel", "Cancelar");
+            dialog.add_response("delete", "Eliminar");
+            dialog.set_response_appearance("delete", Adw.ResponseAppearance.DESTRUCTIVE);
+            dialog.close_response = "cancel";
+            if ((yield dialog.choose(this, null)) != "delete") {
+                return;
+            }
+            // Los cambios sin guardar se van con el perfil que se elimina.
+            this.profiles.discard(device_id);
+            yield this.change_profile(() => this.profiles.delete_active(device_id));
         }
     }
 }

@@ -7,7 +7,7 @@ namespace Mousa.Remapping
     public class KeyCodeNames : Object
     {
 
-        // Nombre canónico para mostrar/guardar un código (o «code N»).
+        // Nombre canónico para mostrar/guardar un código (o el número).
         public static string name_for_code(int code)
         {
             switch (code) {
@@ -60,14 +60,11 @@ namespace Mousa.Remapping
             case Linux.Input.KEY_BACKSLASH: return "KEY_BACKSLASH";
             case Linux.Input.KEY_GRAVE: return "KEY_GRAVE";
             default:
-                if (code >= Linux.Input.KEY_A && code <= Linux.Input.KEY_Z) {
-                    // Las letras no son rangos contiguos en evdev; se buscan abajo.
-                }
                 string letter = letter_for_code(code);
                 if (letter != "") {
                     return letter;
                 }
-                return "code %d".printf(code);
+                return "%d".printf(code);
             }
         }
 

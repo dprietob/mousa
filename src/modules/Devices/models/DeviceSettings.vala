@@ -22,5 +22,19 @@ namespace Mousa.Devices
 
         // MULTIPLATFORM (0x4531): nombre de SO ("windows", "macos", ...).
         public string os { get; set; default = ""; }
+
+        public DeviceSettings copy()
+        {
+            var result = new DeviceSettings();
+            result.device_id = this.device_id;
+            result.has_backlight_enabled = this.has_backlight_enabled;
+            result.backlight_enabled = this.backlight_enabled;
+            result.backlight_mode = this.backlight_mode;
+            result.backlight_level = this.backlight_level;
+            result.fn_swap = this.fn_swap;
+            result.disable_mask = this.disable_mask;
+            result.os = this.os;
+            return result;
+        }
     }
 }

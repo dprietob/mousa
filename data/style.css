@@ -1,0 +1,41 @@
+/* Zonas clicables sobre la imagen del dispositivo */
+button.device-zone {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border-radius: 8px;
+  background: alpha(#c3cde6, 0.45);
+}
+button.device-zone:hover {
+  background: alpha(#c3cde6, 0.65);
+}
+button.device-zone.selected {
+  background: alpha(@accent_bg_color, 0.55);
+}
+
+button.device-callout {
+  padding: 9px 11px;
+  font-weight: normal;
+}
+button.device-callout.assigned .caption {
+  color: @accent_color;
+}
+button.device-callout.selected,
+button.device-callout:checked {
+  box-shadow: inset 0 0 0 2px @accent_color;
+}
+
+/* Batería: el color depende de la carga */
+.battery-icon { -gtk-icon-transform: rotate(90deg); }
+.battery-low levelbar > trough > block.filled { background-color: @error_bg_color; }
+.battery-medium levelbar > trough > block.filled { background-color: @warning_bg_color; }
+.battery-high levelbar > trough > block.filled { background-color: @success_bg_color; }
+.battery-low .battery-percent { color: @error_color; }
+.battery-medium .battery-percent { color: @warning_color; }
+.battery-high .battery-percent { color: @success_color; }
+levelbar.battery > trough > block { min-height: 10px; border-radius: 5px; }
+
+.host-card { padding: 12px 16px; font-weight: normal; }
+
+.device-list { background: none; }
+.device-list > row { padding: 12px; border-bottom: 1px solid alpha(currentColor, 0.2); }

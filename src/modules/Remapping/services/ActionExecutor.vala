@@ -52,6 +52,13 @@ namespace Mousa.Remapping
             this.mutex.unlock();
         }
 
+        public void scroll_horizontal(int delta)
+        {
+            this.mutex.lock();
+            this.injector.scroll(0, delta);
+            this.mutex.unlock();
+        }
+
         public void execute_release(RemapAction action)
         {
             this.mutex.lock();

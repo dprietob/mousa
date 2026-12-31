@@ -6,18 +6,29 @@ namespace Mousa.Devices
     public class ControlNames : Object
     {
 
+        // Aclaración para los controles cuyo nombre no basta, o "".
+        public static string hint_for_cid(uint16 cid)
+        {
+            switch (cid) {
+            case 0x0052: return "Al pulsar la rueda. El desplazamiento no cambia.";
+            case Mousa.Hidpp.ControlInfo.CID_THUMB_WHEEL: return "Al girarla con el pulgar.";
+            default: return "";
+            }
+        }
+
         public static string name_for_cid(uint16 cid)
         {
             switch (cid) {
             // MX Master 3S
             case 0x0050: return "Botón izquierdo";
             case 0x0051: return "Botón derecho";
-            case 0x0052: return "Botón central";
+            case 0x0052: return "Rueda vertical";
             case 0x0053: return "Botón atrás";
-            case 0x0056: return "Botón adelante";
+            case 0x0056: return "Botón delante";
             case 0x00C3: return "Botón de gesto";
-            case 0x00C4: return "Cambio de modo de scroll";
+            case 0x00C4: return "Modo de la rueda";
             case 0x00D7: return "Botón de gesto virtual";
+            case Mousa.Hidpp.ControlInfo.CID_THUMB_WHEEL: return "Rueda horizontal";
             // MX Keys: cambio de host
             case 0x00D1: return "Cambiar a host 1";
             case 0x00D2: return "Cambiar a host 2";

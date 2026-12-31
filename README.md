@@ -22,7 +22,7 @@ La aplicación necesita acceso a los nodos `hidraw` de Logitech y a
 
 ```sh
 sudo cp packaging/99-mousa.rules /etc/udev/rules.d/
-sudo cp packaging/mousa.tmpfiles /etc/tmpfiles.d/
+sudo cp packaging/mousa.conf /etc/tmpfiles.d/
 sudo cp packaging/uinput.conf /etc/modules-load.d/
 sudo udevadm control --reload-rules && sudo udevadm trigger
 sudo usermod -aG input $USER   # re-inicia sesión después
@@ -75,9 +75,16 @@ systemctl --user enable --now mousa.service
 journalctl --user -u mousa.service -f   # logs del daemon
 ```
 
+La GUI guarda en `~/.config/mousa/mappings.json` el perfil activo de cada
+dispositivo, que es lo único que lee el daemon. Los demás perfiles están en
+`~/.config/mousa/profiles/<dispositivo>/`. Al guardar o cambiar de perfil, la
+GUI reinicia el servicio si está en marcha o habilitado.
+
 Cada mapeo del JSON desvía ese control al arrancar el daemon y traduce sus
 pulsaciones a la acción configurada (`key`, `combo`, `mouse_button`,
-`scroll`, `macro`, `command`, `none`). Al parar el servicio se restauran
+`scroll`, `macro`, `command`, `none`). La rueda horizontal usa
+`"cid": "thumb_wheel"` y una acción por sentido de giro en `gestures`
+(`up` y `down`). Al parar el servicio se restauran
 los desvíos. Sin systemd: `mousa-daemon [--config RUTA] [--duration SEG]`.
 
 ## Estructura
@@ -89,6 +96,8 @@ en la raíz de `src/`.
 
 - `src/modules/Hidpp/` — transporte hidraw y cliente HID++ 2.0.
 - `src/modules/Devices/` — modelo de nodo HID y descubrimiento por sysfs.
+- `src/modules/Remapping/` — perfiles, acciones, daemon y sus editores.
+- `data/devices/` — imagen y zonas clicables de cada modelo (ver su README).
 - `src/ProbeMain.vala` — herramienta de diagnóstico (`mousa-probe`).
 
 ## Estado
@@ -107,6 +116,10 @@ en la raíz de `src/`.
 - [x] Teclado MX Keys: desvío de teclas especiales Fn (verificado: Fn+F7 ->
       `KEY_VOLUMEUP`) y ajustes BACKLIGHT2 / FnSwap / teclas desactivables / SO
 - [ ] Perfiles por aplicación
-- [x] GUI v1 (`mousa`): dispositivos con batería, lista de controles,
-      editor de acciones con captura de teclas, gestos y ajustes de teclado;
-      guarda el perfil JSON (pendiente de prueba visual)
+- [x] GUI (`mousa`): imagen del dispositivo con zonas clicables, editor de
+      acciones con captura de teclas, gestos y ajustes de teclado
+- [x] Nombre, modelo, conexión, DPI, batería y equipos emparejados leídos del
+      dispositivo
+- [x] Rueda horizontal: una acción por sentido de giro
+- [x] Varios perfiles por dispositivo (añadir, eliminar y cargar)
+- [ ] Reconexión automática del daemon

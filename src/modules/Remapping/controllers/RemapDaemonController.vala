@@ -12,6 +12,11 @@ namespace Mousa.Remapping
         public DeviceSession session;
         public ControlMapping[] mappings = {};
         public int feat_idx;
+        // Rueda del pulgar desviada: índice de su feature (-1 = sin desviar),
+        // unidades de giro por acción y giro acumulado.
+        public int thumb_idx = -1;
+        public int thumb_step = 0;
+        public int thumb_rotation = 0;
     }
 
     // Coordina el daemon: conecta los dispositivos que tengan mapeos en el
@@ -35,6 +40,7 @@ namespace Mousa.Remapping
 
         public int active_sessions { get; private set; default = 0; }
         public int active_mappings { get; private set; default = 0; }
+        public int configured_devices { get; private set; default = 0; }
 
         public void start() throws Error
         {
@@ -61,7 +67,7 @@ namespace Mousa.Remapping
                 DeviceSession captured = entry.session;
                 try {
                     this.threads += Thread.create<int>(() => {
-                        this.session_loop(captured, entry.feat_idx);
+                        this.session_loop(entry);
                         return 0;
                     }, true);
                 } catch (Error e) {
@@ -83,6 +89,9 @@ namespace Mousa.Remapping
 
             foreach (var entry in this.applied) {
                 var diversion = new SetDiversionAction(entry.session.client);
+                if (entry.thumb_idx >= 0) {
+                    entry.session.client.set_thumb_wheel_diverted(false);
+                }
                 foreach (var mapping in entry.mappings) {
                     diversion.execute(mapping.cid, false);
                     if (mapping.gestures != null) {
@@ -118,6 +127,10 @@ namespace Mousa.Remapping
             entry.feat_idx = feat_idx;
             ControlMapping[] applied_mappings = {};
             foreach (var mapping in mappings) {
+                if (mapping.cid == ControlInfo.CID_THUMB_WHEEL) {
+                    this.divert_thumb_wheel(entry);
+                    continue;
+                }
                 ControlInfo? control = null;
                 foreach (var c in controls) {
                     if (c.cid == mapping.cid) {
@@ -151,11 +164,57 @@ namespace Mousa.Remapping
             entry.mappings = applied_mappings;
             if (settings != null) {
                 this.apply_device_settings(session, settings);
+                this.configured_devices++;
             }
-            if (entry.mappings.length > 0) {
+            if (entry.mappings.length > 0 || entry.thumb_idx >= 0) {
                 this.applied += entry;
             } else {
                 session.close();
+            }
+        }
+
+        // Acciones por vuelta completa de la rueda del pulgar.
+        private const int THUMB_ACTIONS_PER_TURN = 12;
+
+        private void divert_thumb_wheel(AppliedSession entry)
+        {
+            Hidpp20Client client = entry.session.client;
+            int resolution = client.thumb_wheel_resolution();
+            if (resolution <= 0 || !client.set_thumb_wheel_diverted(true)) {
+                warning("%s: no se pudo desviar la rueda horizontal (%s)",
+                    entry.session.device_id, client.last_error);
+                return;
+            }
+            entry.thumb_idx = client.thumb_wheel_index();
+            entry.thumb_step = int.max(1, resolution / THUMB_ACTIONS_PER_TURN);
+            this.active_mappings++;
+            stdout.printf("Desviada la rueda horizontal de %s\n", entry.session.device_id);
+        }
+
+        // Lanza una acción por cada paso de giro acumulado. Un sentido sin
+        // acción sigue desplazando en horizontal, como de fábrica.
+        private void handle_thumb_wheel(AppliedSession entry, int rotation)
+        {
+            if ((rotation > 0) != (entry.thumb_rotation > 0)) {
+                entry.thumb_rotation = 0; // cambio de sentido
+            }
+            entry.thumb_rotation += rotation;
+            ControlMapping? mapping = this.profile.find(
+                entry.session.device_id, ControlInfo.CID_THUMB_WHEEL);
+            GestureActions? turns = mapping != null ? mapping.gestures : null;
+            while (entry.thumb_rotation.abs() >= entry.thumb_step) {
+                int direction = entry.thumb_rotation > 0 ? 1 : -1;
+                entry.thumb_rotation -= direction * entry.thumb_step;
+                RemapAction? action = null;
+                if (turns != null) {
+                    action = direction < 0 ? turns.up : turns.down;
+                }
+                if (action != null) {
+                    this.executor.execute_press(action);
+                    this.executor.execute_release(action);
+                } else {
+                    this.executor.scroll_horizontal(direction);
+                }
             }
         }
 
@@ -209,15 +268,20 @@ namespace Mousa.Remapping
             }
         }
 
-        private void session_loop(DeviceSession session, int feat_idx)
+        private void session_loop(AppliedSession entry)
         {
+            DeviceSession session = entry.session;
             uint16[] pressed = {};
             uint16 gesture_cid = 0;
             int gesture_dx = 0;
             int gesture_dy = 0;
             while (this.running) {
-                ControlEvent? ev = session.client.read_event(feat_idx, 250);
+                ControlEvent? ev = session.client.read_event(entry.feat_idx, 250, entry.thumb_idx);
                 if (ev == null) {
+                    continue;
+                }
+                if (ev.kind == ControlEventKind.THUMB_WHEEL) {
+                    this.handle_thumb_wheel(entry, ev.rotation);
                     continue;
                 }
                 if (ev.kind == ControlEventKind.RAW_XY) {

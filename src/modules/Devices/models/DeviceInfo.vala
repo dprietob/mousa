@@ -10,8 +10,18 @@ namespace Mousa.Devices
 
         public string device_id { get; set; default = ""; }
         public string name { get; set; default = ""; }
-        public string subtitle { get; set; default = ""; }
+        public DeviceKind kind { get; set; default = DeviceKind.UNKNOWN; }
+        // PIDs con los que se identifica el modelo, uno por transporte.
+        public uint16[] model_ids = {};
+
+        // Conexión: «Logi Bolt», «Bluetooth»...; slot = 0 si es directa.
+        public string connection { get; set; default = ""; }
+        public string node_path { get; set; default = ""; }
+        public int slot { get; set; default = 0; }
+
         public int battery { get; set; default = -1; }
+        public int dpi { get; set; default = -1; }
+        public HostInfo[] hosts = {};
         public ControlInfo[] controls = {};
 
         // Ajustes actuales leídos del dispositivo (-1/0xFF = no disponible).
@@ -24,10 +34,16 @@ namespace Mousa.Devices
 
         public string battery_text()
         {
-            if (this.battery < 0) {
-                return "Batería desconocida";
+            return this.battery < 0 ? "Batería desconocida" : "%d%%".printf(this.battery);
+        }
+
+        // Clase CSS del nivel de batería (ver data/style.css).
+        public string battery_class()
+        {
+            if (this.battery <= 20) {
+                return "battery-low";
             }
-            return "Batería: %d%%".printf(this.battery);
+            return this.battery <= 50 ? "battery-medium" : "battery-high";
         }
     }
 }

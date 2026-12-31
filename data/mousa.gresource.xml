@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+  <gresource prefix="/es/dani/Mousa">
+    <file>style.css</file>
+    <!-- Una carpeta por modelo: ver data/devices/README.md -->
+    <file>devices/mx-master-3s/device.json</file>
+    <file>devices/mx-master-3s/image.png</file>
+    <file>devices/mx-keys/device.json</file>
+    <file>devices/mx-keys/image.svg</file>
+  </gresource>
+</gresources>

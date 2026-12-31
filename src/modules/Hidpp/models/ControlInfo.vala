@@ -27,6 +27,12 @@ namespace Mousa.Hidpp
         public const uint16 MAPPING_RAW_XY = 0x0010;
         public const uint16 MAPPING_FORCE_RAW_XY = 0x0040;
 
+        // Identificador propio para la rueda del pulgar: no está en la tabla
+        // de controles del dispositivo (tiene su feature, THUMB_WHEEL 0x2150)
+        // y sus dos sentidos de giro se guardan como gestos up/down.
+        public const uint16 CID_THUMB_WHEEL = 0xFF50;
+        public const uint16 CID_GESTURE_BUTTON = 0x00C3;
+
         public uint8 index;
         public uint16 cid;
         public uint16 task_id;

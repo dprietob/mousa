@@ -11,6 +11,7 @@ public class Hidpp20Client : Object {
 	public bool force_long { get; set; default = false; }
 
 	private uint8 next_sw = 8;
+	private HashTable<int, int> feature_cache = new HashTable<int, int>(direct_hash, direct_equal);
 
 	public Hidpp20Client(HidppTransport transport, uint8 devnumber) {
 		this.transport = transport;
@@ -130,9 +131,18 @@ public class Hidpp20Client : Object {
 		return reply[0];
 	}
 
+	// El índice de una feature es fijo durante la sesión: se guarda para no
+	// repetir la petición. Los fallos no se guardan (podrían ser un timeout).
 	public int feature_index(uint16 feature_id) {
+		if (this.feature_cache.contains(feature_id)) {
+			return this.feature_cache.get(feature_id);
+		}
 		uint8 version, flags;
-		return this.get_feature(feature_id, out version, out flags);
+		int index = this.get_feature(feature_id, out version, out flags);
+		if (index >= 0) {
+			this.feature_cache.set(feature_id, index);
+		}
+		return index;
 	}
 
 	// Enumera todas las features mediante FEATURE_SET (0x0001):
@@ -301,11 +311,19 @@ public class Hidpp20Client : Object {
 
 	// Lee el siguiente evento de control divertido de la feature indicada.
 	// payload: [feat_idx, func|sw0, datos...]; sw debe ser 0 (notificación).
-	public ControlEvent? read_event(int feat_idx, int timeout_ms) {
+	// thumb_idx (opcional) es la feature THUMB_WHEEL, si está desviada.
+	public ControlEvent? read_event(int feat_idx, int timeout_ms, int thumb_idx = -1) {
 		uint8 devn;
 		uint8[]? p = this.read_notification(timeout_ms, out devn);
 		if (p == null || p.length < 4) {
 			return null;
+		}
+		if (thumb_idx >= 0 && p[0] == (uint8) thumb_idx && p[1] == 0) {
+			// Función 0: [giro i16, marca de tiempo(2), estado, ...]
+			var wheel = new ControlEvent();
+			wheel.kind = ControlEventKind.THUMB_WHEEL;
+			wheel.rotation = signed16(p[2], p[3]);
+			return wheel;
 		}
 		if (p[0] != (uint8) feat_idx || (p[1] & 0x0F) != 0) {
 			return null;
@@ -337,6 +355,36 @@ public class Hidpp20Client : Object {
 	private static int16 signed16(uint8 hi, uint8 lo) {
 		int v = (hi << 8) | lo;
 		return (int16) (v >= 32768 ? v - 65536 : v);
+	}
+
+	// --- THUMB_WHEEL (0x2150) ---
+
+	public int thumb_wheel_index() {
+		return this.feature_index(0x2150);
+	}
+
+	// Función 0: [pasos por vuelta nativos(2), desviada(2), ...]. Devuelve
+	// las unidades por vuelta que envía la rueda cuando está desviada.
+	public int thumb_wheel_resolution() {
+		int feat_idx = this.thumb_wheel_index();
+		if (feat_idx < 0) {
+			return -1;
+		}
+		uint8[]? r = this.request((uint8) feat_idx, 0x00, {});
+		return r != null && r.length >= 4 ? (r[2] << 8) | r[3] : -1;
+	}
+
+	// Función 1: leer [desviada, invertida]; función 2: escribir lo mismo.
+	public bool set_thumb_wheel_diverted(bool diverted) {
+		int feat_idx = this.thumb_wheel_index();
+		if (feat_idx < 0) {
+			return false;
+		}
+		uint8[]? r = this.request((uint8) feat_idx, 0x01, {});
+		if (r == null || r.length < 2) {
+			return false;
+		}
+		return this.request((uint8) feat_idx, 0x02, { diverted ? 1 : 0, r[1] & 0x01 }) != null;
 	}
 
 	// --- Ajustes de teclado ---
@@ -526,22 +574,146 @@ public class Hidpp20Client : Object {
 		return this.request((uint8) feat_idx, 0x03, { 0xFF, (uint8) platform }) != null;
 	}
 
-	// DEVICE_NAME (0x0005) función 0: [tipo, nombre...]. Devuelve null si falla.
+	// Nombre comercial del dispositivo. DEVICE_FRIENDLY_NAME (0x0007) da el
+	// corto («MX Keys»); DEVICE_NAME (0x0005), el largo («MX Keys Wireless
+	// Keyboard»). En ambas, función 0 = longitud y función 1 = fragmento
+	// desde un offset; la 0x0007 antepone ese offset a los datos.
 	public string? device_name() {
-		int feat_idx = this.feature_index(0x0005);
+		return this.read_name(0x0007, 1) ?? this.read_name(0x0005, 0);
+	}
+
+	private string? read_name(uint16 feature_id, int prefix) {
+		int feat_idx = this.feature_index(feature_id);
 		if (feat_idx < 0) {
 			return null;
 		}
 		uint8[]? r = this.request((uint8) feat_idx, 0x00, {});
-		if (r == null || r.length < 2) {
+		if (r == null || r.length < 1 || r[0] == 0) {
 			return null;
 		}
-		string name = "";
-		for (int i = 1; i < r.length && r[i] != 0; i++) {
-			name += (string) ((char) r[i]);
+		int length = r[0];
+		var name = new ByteArray();
+		while (name.len < length) {
+			uint8[]? part = this.request((uint8) feat_idx, 0x01, { (uint8) name.len });
+			if (!append_text(name, part, prefix, length)) {
+				return null;
+			}
 		}
-		name = name.strip();
-		return name.length > 0 ? name : null;
+		return text_from_bytes(name.data);
+	}
+
+	// Añade a text los bytes de part desde offset, sin pasar de max bytes.
+	private static bool append_text(ByteArray text, uint8[]? part, int offset, int max) {
+		if (part == null || part.length <= offset) {
+			return false;
+		}
+		for (int i = offset; i < part.length && text.len < max; i++) {
+			text.append({ part[i] });
+		}
+		return true;
+	}
+
+	private static string text_from_bytes(uint8[] bytes) {
+		var builder = new StringBuilder();
+		foreach (uint8 b in bytes) {
+			if (b == 0) {
+				break;
+			}
+			builder.append_c((char) b);
+		}
+		return builder.str.make_valid().strip();
+	}
+
+	// DEVICE_NAME función 2: tipo de dispositivo (0 teclado, 3 ratón...) o -1.
+	public int device_type() {
+		int feat_idx = this.feature_index(0x0005);
+		if (feat_idx < 0) {
+			return -1;
+		}
+		uint8[]? r = this.request((uint8) feat_idx, 0x02, {});
+		return r != null && r.length >= 1 ? r[0] : -1;
+	}
+
+	// DEVICE_FW_VERSION (0x0003) función 0: [entidades, unidad(4),
+	// transportes(2), modelo(6)]. El modelo son hasta tres PIDs, uno por
+	// transporte: identifica el dispositivo se conecte como se conecte.
+	public uint16[] model_ids() {
+		uint16[] ids = {};
+		int feat_idx = this.feature_index(0x0003);
+		if (feat_idx < 0) {
+			return ids;
+		}
+		uint8[]? r = this.request((uint8) feat_idx, 0x00, {});
+		if (r == null || r.length < 13) {
+			return ids;
+		}
+		for (int i = 7; i < 13; i += 2) {
+			uint16 id = (uint16) ((r[i] << 8) | r[i + 1]);
+			if (id != 0) {
+				ids += id;
+			}
+		}
+		return ids;
+	}
+
+	// ADJUSTABLE_DPI (0x2201) función 2: [sensor, dpi(2), por defecto(2)].
+	public int get_dpi() {
+		int feat_idx = this.feature_index(0x2201);
+		if (feat_idx < 0) {
+			return -1;
+		}
+		uint8[]? r = this.request((uint8) feat_idx, 0x02, { 0 });
+		if (r == null || r.length < 5) {
+			return -1;
+		}
+		int dpi = (r[1] << 8) | r[2];
+		return dpi != 0 ? dpi : (r[3] << 8) | r[4];
+	}
+
+	// HOSTS_INFO (0x1815): función 0 [capacidades(2), nº hosts, actual],
+	// función 1 [host, emparejado, bus, páginas, long. nombre, máximo],
+	// función 3 [host, offset, nombre...], función 7 [host, SO, versión...].
+	public HostInfo[] get_hosts() {
+		HostInfo[] hosts = {};
+		int feat_idx = this.feature_index(0x1815);
+		if (feat_idx < 0) {
+			return hosts;
+		}
+		uint8[]? r = this.request((uint8) feat_idx, 0x00, {});
+		if (r == null || r.length < 4) {
+			return hosts;
+		}
+		bool has_names = (r[0] & 0x01) != 0;
+		int count = r[2];
+		int current = r[3];
+		for (int i = 0; i < count; i++) {
+			var host = new HostInfo();
+			host.index = i;
+			host.current = i == current;
+			hosts += host;
+			uint8[]? h = this.request((uint8) feat_idx, 0x01, { (uint8) i });
+			if (h == null || h.length < 5 || h[1] == 0) {
+				continue;
+			}
+			host.paired = true;
+			host.bus_type = h[2];
+			if (has_names) {
+				var name = new ByteArray();
+				while (name.len < h[4]) {
+					uint8[]? part = this.request((uint8) feat_idx, 0x03, { (uint8) i, (uint8) name.len });
+					if (!append_text(name, part, 2, h[4])) {
+						break;
+					}
+				}
+				host.name = text_from_bytes(name.data);
+			}
+			uint8[]? os = this.request((uint8) feat_idx, 0x07, { (uint8) i });
+			if (os != null && os.length >= 3) {
+				host.os_type = os[1];
+				host.os_version = os[2];
+			}
+		}
+		return hosts;
 	}
 
 	// Nivel de batería 0-100, o -1 si no disponible.

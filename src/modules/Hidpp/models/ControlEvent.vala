@@ -4,7 +4,8 @@ namespace Mousa.Hidpp
     public enum ControlEventKind
     {
         STATE_CHANGED,
-        RAW_XY
+        RAW_XY,
+        THUMB_WHEEL
     }
 
     // Notificación de controles divertidos (REPROG_CONTROLS_V4):
@@ -19,6 +20,8 @@ namespace Mousa.Hidpp
         public uint16[] pressed_cids = {};
         public int16 dx;
         public int16 dy;
+        // Giro de la rueda del pulgar desde el último evento.
+        public int16 rotation;
 
         // Primer cid pulsado (compatibilidad con usos simples de un control).
         public uint16 cid
@@ -43,6 +46,9 @@ namespace Mousa.Hidpp
         {
             if (this.kind == ControlEventKind.RAW_XY) {
                 return "rawxy dx=%d dy=%d".printf(this.dx, this.dy);
+            }
+            if (this.kind == ControlEventKind.THUMB_WHEEL) {
+                return "thumbwheel %+d".printf(this.rotation);
             }
             var sb = new StringBuilder();
             sb.append("pressed=[");

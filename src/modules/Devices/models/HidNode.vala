@@ -27,16 +27,22 @@ public class HidNode : Object {
 			case 0xC548: return "Logi Bolt Receiver";
 			case 0xC52B: return "Unifying Receiver";
 			case 0xC533: return "Logitech Receiver";
-			case 0xB35B: return "MX Keys";
-			case 0xB034: return "MX Master 3S";
-			case 0xB023: return "MX Master 3";
-			case 0xB35C: return "MX Keys Mini";
 			}
 		}
 		if (this.hid_name != "") {
 			return this.hid_name;
 		}
 		return "HID %04x:%04x".printf(this.vid, this.pid);
+	}
+
+	// Tipo de conexión para mostrar al usuario.
+	public string connection_name() {
+		switch (this.is_receiver() ? this.pid : 0) {
+		case 0xC548: return "Logi Bolt";
+		case 0xC52B: return "Unifying";
+		case 0xC533: return "Receptor USB";
+		default: return this.transport;
+		}
 	}
 
 	public string subtitle() {

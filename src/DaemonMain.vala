@@ -53,8 +53,9 @@ int main(string[] args)
         injector.destroy();
         return 1;
     }
-    if (controller.active_sessions == 0) {
-        stderr.printf("Sin dispositivos con mapeos aplicables; nada que hacer.\n");
+    // Con solo ajustes sigue en marcha: ya los ha aplicado y no es un fallo.
+    if (controller.active_sessions == 0 && controller.configured_devices == 0) {
+        stderr.printf("Sin dispositivos con configuración aplicable; nada que hacer.\n");
         injector.destroy();
         return 1;
     }

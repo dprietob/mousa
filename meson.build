@@ -15,11 +15,13 @@ shared_sources = files(
   'src/modules/Hidpp/models/ControlEvent.vala',
   'src/modules/Hidpp/models/BacklightInfo.vala',
   'src/modules/Hidpp/models/OsDescriptor.vala',
+  'src/modules/Hidpp/models/HostInfo.vala',
   'src/modules/Hidpp/services/HidppTransport.vala',
   'src/modules/Hidpp/services/Hidpp20Client.vala',
   'src/modules/Devices/models/HidNode.vala',
   'src/modules/Devices/models/DeviceSession.vala',
   'src/modules/Devices/models/DeviceSettings.vala',
+  'src/modules/Devices/models/DeviceKind.vala',
   'src/modules/Devices/models/DeviceInfo.vala',
   'src/modules/Devices/services/DeviceDiscovery.vala',
   'src/modules/Devices/services/DeviceConnector.vala',
@@ -41,9 +43,24 @@ gui_sources = shared_sources + files(
   'src/Main.vala',
   'src/Window.vala',
   'src/modules/Devices/controllers/DevicesController.vala',
+  'src/modules/Devices/models/DeviceDefinition.vala',
+  'src/modules/Devices/services/DeviceCatalog.vala',
+  'src/modules/Devices/services/HostLabels.vala',
+  'src/modules/Devices/ui/DeviceDiagram.vala',
+  'src/modules/Devices/ui/DeviceHeader.vala',
+  'src/modules/Devices/ui/SettingsPanel.vala',
+  'src/modules/Remapping/models/ActionPreset.vala',
+  'src/modules/Remapping/models/RotationPreset.vala',
+  'src/modules/Remapping/services/ActionLabels.vala',
+  'src/modules/Remapping/services/DaemonService.vala',
+  'src/modules/Remapping/services/ProfileStore.vala',
   'src/modules/Remapping/controllers/ProfileController.vala',
   'src/modules/Remapping/ui/ActionEditor.vala',
   'src/modules/Remapping/ui/GestureEditor.vala',
+  'src/modules/Remapping/ui/PresetList.vala',
+  'src/modules/Remapping/ui/ActionPanel.vala',
+  'src/modules/Remapping/ui/ControlGrid.vala',
+  'src/modules/Remapping/ui/ProfileBar.vala',
 )
 
 probe_sources = shared_sources + files(
@@ -55,7 +72,10 @@ gobject_dep = dependency('gobject-2.0', version: '>= 2.76')
 gio_dep = dependency('gio-2.0', version: '>= 2.76')
 json_dep = dependency('json-glib-1.0')
 gtk4_dep = dependency('gtk4', version: '>= 4.12')
-adw_dep = dependency('libadwaita-1', version: '>= 1.4')
+adw_dep = dependency('libadwaita-1', version: '>= 1.7')
+
+# DeviceDiagram usa funciones de libm
+m_dep = meson.get_compiler('c').find_library('m', required: false)
 
 vala_args = [
   '--pkg=posix',
@@ -63,11 +83,18 @@ vala_args = [
   '--enable-experimental',
 ]
 
+# Estilos y definiciones de dispositivos incluidos en el binario de la GUI
+gui_resources = import('gnome').compile_resources(
+  'mousa-resources',
+  'data/mousa.gresource.xml',
+  source_dir: 'data',
+)
+
 # GUI principal (GTK4 + libadwaita)
 executable(
   'mousa',
-  gui_sources,
-  dependencies: [glib_dep, gobject_dep, gio_dep, json_dep, gtk4_dep, adw_dep],
+  gui_sources + gui_resources,
+  dependencies: [glib_dep, gobject_dep, gio_dep, json_dep, gtk4_dep, adw_dep, m_dep],
   vala_args: vala_args,
   install: true,
 )
@@ -104,7 +131,7 @@ install_data(
   install_dir: '/usr/lib/udev/rules.d',
 )
 install_data(
-  'packaging/mousa.tmpfiles',
+  'packaging/mousa.conf',
   install_dir: '/usr/lib/tmpfiles.d',
 )
 install_data(

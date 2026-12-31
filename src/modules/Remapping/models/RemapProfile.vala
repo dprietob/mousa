@@ -1,4 +1,5 @@
 using Mousa.Devices;
+using Mousa.Hidpp;
 
 namespace Mousa.Remapping
 {
@@ -8,14 +9,24 @@ namespace Mousa.Remapping
     public class RemapProfile : Object
     {
 
+        // Valor de "cid" en el JSON para la rueda del pulgar.
+        private const string THUMB_WHEEL_NAME = "thumb_wheel";
+
         public ControlMapping[] mappings = {};
         public DeviceSettings[] device_settings = {};
+        // Nombre del perfil activo por dispositivo. Solo lo usa la GUI.
+        public HashTable<string, string> active_profiles =
+            new HashTable<string, string>(str_hash, str_equal);
 
         public static RemapProfile load_from_file(string path) throws Error
         {
             string contents;
             FileUtils.get_contents(path, out contents, null);
+            return from_json(contents);
+        }
 
+        public static RemapProfile from_json(string contents) throws Error
+        {
             var parser = new Json.Parser();
             parser.load_from_data(contents);
 
@@ -40,7 +51,89 @@ namespace Mousa.Remapping
                 }
                 profile.device_settings = settings;
             }
+            if (root_object.has_member("active_profiles")) {
+                var active = root_object.get_object_member("active_profiles");
+                foreach (string device_id in active.get_members()) {
+                    profile.active_profiles.set(device_id, active.get_string_member(device_id));
+                }
+            }
             return profile;
+        }
+
+        // Copia independiente: comparte las acciones, que no se modifican
+        // una vez creadas, pero no los mapeos ni los ajustes.
+        public RemapProfile copy()
+        {
+            var result = new RemapProfile();
+            foreach (string device_id in this.device_ids()) {
+                result.replace_device(device_id, this.subset(device_id));
+            }
+            this.active_profiles.foreach((device_id, name) => {
+                result.active_profiles.set(device_id, name);
+            });
+            return result;
+        }
+
+        // Dispositivos con algún mapeo o ajuste, sin repetir.
+        public string[] device_ids()
+        {
+            var seen = new GenericSet<string>(str_hash, str_equal);
+            string[] ids = {};
+            foreach (var mapping in this.mappings) {
+                if (seen.add(mapping.device_id)) {
+                    ids += mapping.device_id;
+                }
+            }
+            foreach (var settings in this.device_settings) {
+                if (seen.add(settings.device_id)) {
+                    ids += settings.device_id;
+                }
+            }
+            return ids;
+        }
+
+        // Copia de la parte de un dispositivo (sin el nombre de su perfil).
+        public RemapProfile subset(string device_id)
+        {
+            var result = new RemapProfile();
+            ControlMapping[] mappings = {};
+            foreach (var mapping in this.mappings_for(device_id)) {
+                var copied = new ControlMapping(mapping.device_id, mapping.cid, mapping.action);
+                copied.gestures = mapping.gestures;
+                mappings += copied;
+            }
+            result.mappings = mappings;
+            DeviceSettings? settings = this.find_settings(device_id);
+            if (settings != null) {
+                result.device_settings = { settings.copy() };
+            }
+            return result;
+        }
+
+        // Sustituye toda la configuración de un dispositivo por la de part.
+        public void replace_device(string device_id, RemapProfile part)
+        {
+            ControlMapping[] mappings = {};
+            foreach (var mapping in this.mappings) {
+                if (mapping.device_id != device_id) {
+                    mappings += mapping;
+                }
+            }
+            DeviceSettings[] all_settings = {};
+            foreach (var settings in this.device_settings) {
+                if (settings.device_id != device_id) {
+                    all_settings += settings;
+                }
+            }
+            RemapProfile own = part.subset(device_id);
+            foreach (var mapping in own.mappings) {
+                mappings += mapping;
+            }
+            foreach (var settings in own.device_settings) {
+                all_settings += settings;
+            }
+            this.mappings = mappings;
+            this.device_settings = all_settings;
         }
 
         // Serialización a JSON con el mismo formato que lee load_from_file.
@@ -63,6 +156,16 @@ namespace Mousa.Remapping
             }
             builder.end_array();
 
+            if (this.active_profiles.size() > 0) {
+                builder.set_member_name("active_profiles");
+                builder.begin_object();
+                this.active_profiles.foreach((device_id, name) => {
+                    builder.set_member_name(device_id);
+                    builder.add_string_value(name);
+                });
+                builder.end_object();
+            }
+
             builder.end_object();
 
             var generator = new Json.Generator();
@@ -77,7 +180,8 @@ namespace Mousa.Remapping
             builder.set_member_name("device");
             builder.add_string_value(mapping.device_id);
             builder.set_member_name("cid");
-            builder.add_string_value("0x%04X".printf(mapping.cid));
+            builder.add_string_value(mapping.cid == ControlInfo.CID_THUMB_WHEEL
+                ? THUMB_WHEEL_NAME : "0x%04X".printf(mapping.cid));
             builder.set_member_name("action");
             write_action(builder, mapping.action);
             if (mapping.gestures != null) {
@@ -321,6 +425,9 @@ namespace Mousa.Remapping
             Json.Node node = obj.get_member("cid");
             if (is_int_node(node)) {
                 return (uint16) node.get_int();
+            }
+            if (node.get_string() == THUMB_WHEEL_NAME) {
+                return ControlInfo.CID_THUMB_WHEEL;
             }
             return (uint16) parse_hex_or_int(node.get_string());
         }
