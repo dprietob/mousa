@@ -7,6 +7,125 @@ namespace Mousa.Remapping
     public class KeyCodeNames : Object
     {
 
+        // Nombre canónico para mostrar/guardar un código (o «code N»).
+        public static string name_for_code(int code)
+        {
+            switch (code) {
+            case Linux.Input.BTN_LEFT: return "BTN_LEFT";
+            case Linux.Input.BTN_RIGHT: return "BTN_RIGHT";
+            case Linux.Input.BTN_MIDDLE: return "BTN_MIDDLE";
+            case Linux.Input.BTN_SIDE: return "BTN_SIDE";
+            case Linux.Input.BTN_EXTRA: return "BTN_EXTRA";
+            case Linux.Input.KEY_ESC: return "KEY_ESC";
+            case Linux.Input.KEY_ENTER: return "KEY_ENTER";
+            case Linux.Input.KEY_TAB: return "KEY_TAB";
+            case Linux.Input.KEY_SPACE: return "KEY_SPACE";
+            case Linux.Input.KEY_BACKSPACE: return "KEY_BACKSPACE";
+            case Linux.Input.KEY_DELETE: return "KEY_DELETE";
+            case Linux.Input.KEY_INSERT: return "KEY_INSERT";
+            case Linux.Input.KEY_HOME: return "KEY_HOME";
+            case Linux.Input.KEY_END: return "KEY_END";
+            case Linux.Input.KEY_PAGEUP: return "KEY_PAGEUP";
+            case Linux.Input.KEY_PAGEDOWN: return "KEY_PAGEDOWN";
+            case Linux.Input.KEY_UP: return "KEY_UP";
+            case Linux.Input.KEY_DOWN: return "KEY_DOWN";
+            case Linux.Input.KEY_LEFT: return "KEY_LEFT";
+            case Linux.Input.KEY_RIGHT: return "KEY_RIGHT";
+            case Linux.Input.KEY_CAPSLOCK: return "KEY_CAPSLOCK";
+            case Linux.Input.KEY_LEFTCTRL: return "KEY_LEFTCTRL";
+            case Linux.Input.KEY_RIGHTCTRL: return "KEY_RIGHTCTRL";
+            case Linux.Input.KEY_LEFTSHIFT: return "KEY_LEFTSHIFT";
+            case Linux.Input.KEY_RIGHTSHIFT: return "KEY_RIGHTSHIFT";
+            case Linux.Input.KEY_LEFTALT: return "KEY_LEFTALT";
+            case Linux.Input.KEY_RIGHTALT: return "KEY_RIGHTALT";
+            case Linux.Input.KEY_LEFTMETA: return "KEY_LEFTMETA";
+            case Linux.Input.KEY_RIGHTMETA: return "KEY_RIGHTMETA";
+            case Linux.Input.KEY_VOLUMEUP: return "KEY_VOLUMEUP";
+            case Linux.Input.KEY_VOLUMEDOWN: return "KEY_VOLUMEDOWN";
+            case Linux.Input.KEY_MUTE: return "KEY_MUTE";
+            case Linux.Input.KEY_PLAYPAUSE: return "KEY_PLAYPAUSE";
+            case Linux.Input.KEY_NEXTSONG: return "KEY_NEXTSONG";
+            case Linux.Input.KEY_PREVIOUSSONG: return "KEY_PREVIOUSSONG";
+            case Linux.Input.KEY_STOPCD: return "KEY_STOPCD";
+            case Linux.Input.KEY_EJECTCD: return "KEY_EJECTCD";
+            case Linux.Input.KEY_MINUS: return "KEY_MINUS";
+            case Linux.Input.KEY_EQUAL: return "KEY_EQUAL";
+            case Linux.Input.KEY_COMMA: return "KEY_COMMA";
+            case Linux.Input.KEY_DOT: return "KEY_DOT";
+            case Linux.Input.KEY_SLASH: return "KEY_SLASH";
+            case Linux.Input.KEY_SEMICOLON: return "KEY_SEMICOLON";
+            case Linux.Input.KEY_APOSTROPHE: return "KEY_APOSTROPHE";
+            case Linux.Input.KEY_LEFTBRACE: return "KEY_LEFTBRACE";
+            case Linux.Input.KEY_RIGHTBRACE: return "KEY_RIGHTBRACE";
+            case Linux.Input.KEY_BACKSLASH: return "KEY_BACKSLASH";
+            case Linux.Input.KEY_GRAVE: return "KEY_GRAVE";
+            default:
+                if (code >= Linux.Input.KEY_A && code <= Linux.Input.KEY_Z) {
+                    // Las letras no son rangos contiguos en evdev; se buscan abajo.
+                }
+                string letter = letter_for_code(code);
+                if (letter != "") {
+                    return letter;
+                }
+                return "code %d".printf(code);
+            }
+        }
+
+        private static string letter_for_code(int code)
+        {
+            switch (code) {
+            case Linux.Input.KEY_A: return "KEY_A";
+            case Linux.Input.KEY_B: return "KEY_B";
+            case Linux.Input.KEY_C: return "KEY_C";
+            case Linux.Input.KEY_D: return "KEY_D";
+            case Linux.Input.KEY_E: return "KEY_E";
+            case Linux.Input.KEY_F: return "KEY_F";
+            case Linux.Input.KEY_G: return "KEY_G";
+            case Linux.Input.KEY_H: return "KEY_H";
+            case Linux.Input.KEY_I: return "KEY_I";
+            case Linux.Input.KEY_J: return "KEY_J";
+            case Linux.Input.KEY_K: return "KEY_K";
+            case Linux.Input.KEY_L: return "KEY_L";
+            case Linux.Input.KEY_M: return "KEY_M";
+            case Linux.Input.KEY_N: return "KEY_N";
+            case Linux.Input.KEY_O: return "KEY_O";
+            case Linux.Input.KEY_P: return "KEY_P";
+            case Linux.Input.KEY_Q: return "KEY_Q";
+            case Linux.Input.KEY_R: return "KEY_R";
+            case Linux.Input.KEY_S: return "KEY_S";
+            case Linux.Input.KEY_T: return "KEY_T";
+            case Linux.Input.KEY_U: return "KEY_U";
+            case Linux.Input.KEY_V: return "KEY_V";
+            case Linux.Input.KEY_W: return "KEY_W";
+            case Linux.Input.KEY_X: return "KEY_X";
+            case Linux.Input.KEY_Y: return "KEY_Y";
+            case Linux.Input.KEY_Z: return "KEY_Z";
+            case Linux.Input.KEY_0: return "KEY_0";
+            case Linux.Input.KEY_1: return "KEY_1";
+            case Linux.Input.KEY_2: return "KEY_2";
+            case Linux.Input.KEY_3: return "KEY_3";
+            case Linux.Input.KEY_4: return "KEY_4";
+            case Linux.Input.KEY_5: return "KEY_5";
+            case Linux.Input.KEY_6: return "KEY_6";
+            case Linux.Input.KEY_7: return "KEY_7";
+            case Linux.Input.KEY_8: return "KEY_8";
+            case Linux.Input.KEY_9: return "KEY_9";
+            case Linux.Input.KEY_F1: return "KEY_F1";
+            case Linux.Input.KEY_F2: return "KEY_F2";
+            case Linux.Input.KEY_F3: return "KEY_F3";
+            case Linux.Input.KEY_F4: return "KEY_F4";
+            case Linux.Input.KEY_F5: return "KEY_F5";
+            case Linux.Input.KEY_F6: return "KEY_F6";
+            case Linux.Input.KEY_F7: return "KEY_F7";
+            case Linux.Input.KEY_F8: return "KEY_F8";
+            case Linux.Input.KEY_F9: return "KEY_F9";
+            case Linux.Input.KEY_F10: return "KEY_F10";
+            case Linux.Input.KEY_F11: return "KEY_F11";
+            case Linux.Input.KEY_F12: return "KEY_F12";
+            default: return "";
+            }
+        }
+
         public static int code_for_name(string name)
         {
             string n = name.strip().ascii_up();

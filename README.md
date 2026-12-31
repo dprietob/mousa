@@ -107,4 +107,6 @@ en la raíz de `src/`.
 - [x] Teclado MX Keys: desvío de teclas especiales Fn (verificado: Fn+F7 ->
       `KEY_VOLUMEUP`) y ajustes BACKLIGHT2 / FnSwap / teclas desactivables / SO
 - [ ] Perfiles por aplicación
-- [ ] GUI de configuración tipo Logi Options (ratón y teclado)
+- [x] GUI v1 (`mousa`): dispositivos con batería, lista de controles,
+      editor de acciones con captura de teclas, gestos y ajustes de teclado;
+      guarda el perfil JSON (pendiente de prueba visual)

@@ -43,6 +43,152 @@ namespace Mousa.Remapping
             return profile;
         }
 
+        // Serialización a JSON con el mismo formato que lee load_from_file.
+        public string to_json()
+        {
+            var builder = new Json.Builder();
+            builder.begin_object();
+
+            builder.set_member_name("mappings");
+            builder.begin_array();
+            foreach (var mapping in this.mappings) {
+                write_mapping(builder, mapping);
+            }
+            builder.end_array();
+
+            builder.set_member_name("settings");
+            builder.begin_array();
+            foreach (var settings in this.device_settings) {
+                write_settings(builder, settings);
+            }
+            builder.end_array();
+
+            builder.end_object();
+
+            var generator = new Json.Generator();
+            generator.set_root(builder.get_root());
+            generator.pretty = true;
+            return generator.to_data(null);
+        }
+
+        private static void write_mapping(Json.Builder builder, ControlMapping mapping)
+        {
+            builder.begin_object();
+            builder.set_member_name("device");
+            builder.add_string_value(mapping.device_id);
+            builder.set_member_name("cid");
+            builder.add_string_value("0x%04X".printf(mapping.cid));
+            builder.set_member_name("action");
+            write_action(builder, mapping.action);
+            if (mapping.gestures != null) {
+                builder.set_member_name("gestures");
+                builder.begin_object();
+                write_gesture_dir(builder, "up", mapping.gestures.up);
+                write_gesture_dir(builder, "down", mapping.gestures.down);
+                write_gesture_dir(builder, "left", mapping.gestures.left);
+                write_gesture_dir(builder, "right", mapping.gestures.right);
+                builder.end_object();
+            }
+            builder.end_object();
+        }
+
+        private static void write_gesture_dir(Json.Builder builder, string name, RemapAction? action)
+        {
+            if (action != null) {
+                builder.set_member_name(name);
+                write_action(builder, action);
+            }
+        }
+
+        private static void write_action(Json.Builder builder, RemapAction action)
+        {
+            builder.begin_object();
+            builder.set_member_name("type");
+            switch (action.kind) {
+            case RemapActionKind.KEY:
+                builder.add_string_value("key");
+                builder.set_member_name("key");
+                builder.add_string_value(KeyCodeNames.name_for_code(action.key_code));
+                break;
+            case RemapActionKind.COMBO:
+                builder.add_string_value("combo");
+                builder.set_member_name("keys");
+                write_codes(builder, action.combo_codes);
+                break;
+            case RemapActionKind.MOUSE_BUTTON:
+                builder.add_string_value("mouse_button");
+                builder.set_member_name("button");
+                builder.add_string_value(KeyCodeNames.name_for_code(action.mouse_button));
+                break;
+            case RemapActionKind.SCROLL:
+                builder.add_string_value("scroll");
+                builder.set_member_name("delta");
+                builder.add_int_value(action.scroll_delta);
+                break;
+            case RemapActionKind.MACRO:
+                builder.add_string_value("macro");
+                builder.set_member_name("keys");
+                write_codes(builder, action.macro_codes);
+                break;
+            case RemapActionKind.COMMAND:
+                builder.add_string_value("command");
+                builder.set_member_name("command");
+                builder.add_string_value(action.command);
+                break;
+            default:
+                builder.add_string_value("none");
+                break;
+            }
+            builder.end_object();
+        }
+
+        private static void write_codes(Json.Builder builder, uint16[] codes)
+        {
+            builder.begin_array();
+            foreach (uint16 code in codes) {
+                builder.add_string_value(KeyCodeNames.name_for_code(code));
+            }
+            builder.end_array();
+        }
+
+        private static void write_settings(Json.Builder builder, DeviceSettings settings)
+        {
+            builder.begin_object();
+            builder.set_member_name("device");
+            builder.add_string_value(settings.device_id);
+            if (settings.has_backlight_enabled) {
+                builder.set_member_name("backlight_enabled");
+                builder.add_boolean_value(settings.backlight_enabled);
+            }
+            if (settings.backlight_mode >= 0) {
+                builder.set_member_name("backlight_mode");
+                builder.add_int_value(settings.backlight_mode);
+            }
+            if (settings.backlight_level >= 0) {
+                builder.set_member_name("backlight_level");
+                builder.add_int_value(settings.backlight_level);
+            }
+            if (settings.fn_swap >= 0) {
+                builder.set_member_name("fn_swap");
+                builder.add_boolean_value(settings.fn_swap == 1);
+            }
+            if (settings.disable_mask >= 0) {
+                builder.set_member_name("disable_keys");
+                builder.begin_array();
+                if ((settings.disable_mask & 0x01) != 0) builder.add_string_value("CapsLock");
+                if ((settings.disable_mask & 0x02) != 0) builder.add_string_value("NumLock");
+                if ((settings.disable_mask & 0x04) != 0) builder.add_string_value("ScrollLock");
+                if ((settings.disable_mask & 0x08) != 0) builder.add_string_value("Insert");
+                if ((settings.disable_mask & 0x10) != 0) builder.add_string_value("Win");
+                builder.end_array();
+            }
+            if (settings.os != "") {
+                builder.set_member_name("os");
+                builder.add_string_value(settings.os);
+            }
+            builder.end_object();
+        }
+
         // Ajustes propios de un dispositivo (o null si no hay).
         public DeviceSettings? find_settings(string device_id)
         {

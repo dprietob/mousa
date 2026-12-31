@@ -23,12 +23,16 @@ namespace Mousa.Devices
 
         private static DeviceSession[] connect_direct(HidNode node, HidrawTransport transport)
         {
-            foreach (uint8 devnum in new uint8[] { 0xFF, 0x00 }) {
-                var client = new Hidpp20Client(transport, devnum);
-                client.force_long = true;
-                string? proto = client.ping(4000);
-                if (proto != null) {
-                    return { new DeviceSession(node, devnum, transport, client, proto) };
+            // Reintentos: un periférico Bluetooth dormido puede tardar en
+            // despertar más que un ping (el primero lo despierta).
+            for (int attempt = 0; attempt < 3; attempt++) {
+                foreach (uint8 devnum in new uint8[] { 0xFF, 0x00 }) {
+                    var client = new Hidpp20Client(transport, devnum);
+                    client.force_long = true;
+                    string? proto = client.ping(3000);
+                    if (proto != null) {
+                        return { new DeviceSession(node, devnum, transport, client, proto) };
+                    }
                 }
             }
             return {};

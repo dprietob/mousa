@@ -20,8 +20,10 @@ shared_sources = files(
   'src/modules/Devices/models/HidNode.vala',
   'src/modules/Devices/models/DeviceSession.vala',
   'src/modules/Devices/models/DeviceSettings.vala',
+  'src/modules/Devices/models/DeviceInfo.vala',
   'src/modules/Devices/services/DeviceDiscovery.vala',
   'src/modules/Devices/services/DeviceConnector.vala',
+  'src/modules/Devices/services/ControlNames.vala',
   'src/modules/Input/services/UinputInjector.vala',
   'src/modules/Remapping/models/RemapAction.vala',
   'src/modules/Remapping/models/GestureActions.vala',
@@ -38,6 +40,10 @@ shared_sources = files(
 gui_sources = shared_sources + files(
   'src/Main.vala',
   'src/Window.vala',
+  'src/modules/Devices/controllers/DevicesController.vala',
+  'src/modules/Remapping/controllers/ProfileController.vala',
+  'src/modules/Remapping/ui/ActionEditor.vala',
+  'src/modules/Remapping/ui/GestureEditor.vala',
 )
 
 probe_sources = shared_sources + files(

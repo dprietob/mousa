@@ -526,6 +526,56 @@ public class Hidpp20Client : Object {
 		return this.request((uint8) feat_idx, 0x03, { 0xFF, (uint8) platform }) != null;
 	}
 
+	// DEVICE_NAME (0x0005) función 0: [tipo, nombre...]. Devuelve null si falla.
+	public string? device_name() {
+		int feat_idx = this.feature_index(0x0005);
+		if (feat_idx < 0) {
+			return null;
+		}
+		uint8[]? r = this.request((uint8) feat_idx, 0x00, {});
+		if (r == null || r.length < 2) {
+			return null;
+		}
+		string name = "";
+		for (int i = 1; i < r.length && r[i] != 0; i++) {
+			name += (string) ((char) r[i]);
+		}
+		name = name.strip();
+		return name.length > 0 ? name : null;
+	}
+
+	// Nivel de batería 0-100, o -1 si no disponible.
+	// UNIFIED_BATTERY (0x1004) función 1: [descarga %, nivel enum, estado, ...].
+	// BATTERY_STATUS (0x1000) función 0: [descarga %, siguiente nivel, estado].
+	public int battery_level() {
+		int feat_idx = this.feature_index(0x1004);
+		if (feat_idx >= 0) {
+			uint8[]? r = this.request((uint8) feat_idx, 0x01, {});
+			if (r != null && r.length >= 2) {
+				if (r[0] <= 100 && r[0] > 0) {
+					return r[0];
+				}
+				// Sin porcentaje fino: aproximar desde el enum de nivel.
+				switch (r[1]) {
+				case 8: return 90;
+				case 4: return 50;
+				case 2: return 20;
+				case 1: return 5;
+				default: return 0;
+				}
+			}
+		}
+		feat_idx = this.feature_index(0x1000);
+		if (feat_idx < 0) {
+			return -1;
+		}
+		uint8[]? r = this.request((uint8) feat_idx, 0x00, {});
+		if (r == null || r.length < 1 || r[0] > 100) {
+			return -1;
+		}
+		return r[0];
+	}
+
 	public bool set_os_by_name(string os_name) {
 		string want = os_name.strip().ascii_up();
 		foreach (OsDescriptor desc in this.get_os_descriptors()) {
