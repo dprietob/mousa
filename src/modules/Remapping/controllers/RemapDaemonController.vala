@@ -1,5 +1,6 @@
 using Mousa.Hidpp;
 using Mousa.Devices;
+using Mousa.Focus;
 
 namespace Mousa.Remapping
 {
@@ -14,10 +15,15 @@ namespace Mousa.Remapping
         private const uint SCAN_DELAY_MS = 500;
         private const uint RETRY_DELAY_MS = 5000;
 
+        // Al cambiar de ventana el foco puede pasar por otras de camino.
+        private const uint FOCUS_DELAY_MS = 60;
+
         private RemapProfile profile;
         private ActionExecutor executor;
         private FileMonitor? monitor = null;
         private uint scan_source = 0;
+        private FocusWatcher? focus = null;
+        private uint focus_source = 0;
         // Por bus_id: el kernel da uno distinto en cada conexión.
         private HashTable<string, NodeWorker> workers =
             new HashTable<string, NodeWorker>(str_hash, str_equal);
@@ -38,11 +44,37 @@ namespace Mousa.Remapping
                     this.schedule_scan(SCAN_DELAY_MS);
                 }
             });
+            if (this.profile.app_profiles.length > 0) {
+                this.focus = new FocusWatcher();
+                this.focus.changed.connect(this.on_focus_changed);
+                this.focus.start.begin();
+            }
             this.scan();
+        }
+
+        private void on_focus_changed()
+        {
+            if (this.focus_source != 0) {
+                Source.remove(this.focus_source);
+            }
+            this.focus_source = Timeout.add(FOCUS_DELAY_MS, () => {
+                this.focus_source = 0;
+                foreach (NodeWorker worker in this.workers.get_values()) {
+                    worker.set_app(this.focus.app);
+                }
+                return false;
+            });
         }
 
         public void stop()
         {
+            if (this.focus != null) {
+                this.focus.changed.disconnect(this.on_focus_changed);
+            }
+            if (this.focus_source != 0) {
+                Source.remove(this.focus_source);
+                this.focus_source = 0;
+            }
             if (this.monitor != null) {
                 this.monitor.cancel();
             }
@@ -112,6 +144,9 @@ namespace Mousa.Remapping
                     return false;
                 });
             });
+            if (this.focus != null) {
+                worker.set_app(this.focus.app);
+            }
             this.workers.set(key, worker);
             worker.start();
             return true;

@@ -91,6 +91,23 @@ aplicar el perfil a los que se apagan, cambian de equipo o se reconectan.
 
 Sin systemd: `mousa-daemon [--config RUTA] [--duration SEG]`.
 
+## Perfiles por aplicación
+
+Al añadir un perfil se puede limitar a unas aplicaciones: sustituye las
+acciones del perfil general mientras una de ellas está en primer plano. Los
+ajustes del teclado son siempre los del general.
+
+GNOME no comunica la aplicación en uso a otros programas, así que lo hace una
+extensión propia (GNOME 51). Publica en el bus de sesión solo el identificador
+de la aplicación, sin títulos ni contenido:
+
+```sh
+mkdir -p ~/.local/share/gnome-shell/extensions
+cp -r packaging/gnome-extension/mousa@io.github.dprietob.mousa ~/.local/share/gnome-shell/extensions/
+# cerrar sesión y volver a entrar
+gnome-extensions enable mousa@io.github.dprietob.mousa
+```
+
 ## Estructura
 
 Igual que en el resto de proyectos de la carpeta: módulos por dominio en
@@ -119,7 +136,7 @@ en la raíz de `src/`.
       con la acción normal como fallback en pulsación simple)
 - [x] Teclado MX Keys: desvío de teclas especiales Fn (verificado: Fn+F7 ->
       `KEY_VOLUMEUP`) y ajustes BACKLIGHT2 / FnSwap / teclas desactivables / SO
-- [ ] Perfiles por aplicación
+- [x] Perfiles por aplicación (con extensión de GNOME Shell)
 - [x] GUI (`mousa`): imagen del dispositivo con zonas clicables, editor de
       acciones con captura de teclas, gestos y ajustes de teclado
 - [x] Nombre, modelo, conexión, DPI, batería y equipos emparejados leídos del

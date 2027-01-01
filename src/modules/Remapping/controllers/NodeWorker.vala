@@ -28,6 +28,8 @@ namespace Mousa.Remapping
         }
 
         private const int POLL_MS = 250;
+        // Con perfiles por aplicación, para que el cambio no se note.
+        private const int APP_POLL_MS = 80;
         // Tras un aviso de conexión, margen para que el dispositivo arranque
         // y para juntar los avisos que llegan seguidos.
         private const int64 SETTLE_US = 300 * 1000;
@@ -47,6 +49,8 @@ namespace Mousa.Remapping
         private Link[] links = {};
         private Thread<bool>? thread = null;
         private int running = 1;
+        private Mutex app_mutex = Mutex();
+        private string app = "";
 
         // base_id: «vid:pid» del nodo, como en los identificadores del perfil.
         public NodeWorker(HidppTransport transport, string base_id, bool is_receiver,
@@ -95,6 +99,39 @@ namespace Mousa.Remapping
             }
         }
 
+        // Aplicación en primer plano. Se puede llamar desde cualquier hilo.
+        public void set_app(string app)
+        {
+            this.app_mutex.lock();
+            this.app = app;
+            this.app_mutex.unlock();
+        }
+
+        private string current_app()
+        {
+            this.app_mutex.lock();
+            string app = this.app;
+            this.app_mutex.unlock();
+            return app;
+        }
+
+        // Con algo pulsado se espera a que se suelte.
+        private void follow_app(Link link)
+        {
+            string app = this.current_app();
+            if (link.remapper == null || link.remapper.app == app || link.remapper.is_busy()) {
+                return;
+            }
+            string previous = link.remapper.profile_name();
+            if (!link.remapper.use_app(app)) {
+                // Dormido o ausente: se configurará de nuevo desde cero.
+                link.failures = 1;
+                link.due = get_monotonic_time() + RETRY_US;
+            } else if (link.remapper.profile_name() != previous) {
+                message("%s: perfil «%s»", link.device_id, link.remapper.profile_name());
+            }
+        }
+
         private bool is_running()
         {
             return AtomicInt.get(ref this.running) != 0;
@@ -112,13 +149,16 @@ namespace Mousa.Remapping
                     warning("%s: el receptor no activa los avisos de conexión", this.transport.describe);
                 }
             }
+            int poll_ms = this.profile.app_profiles.length > 0 ? APP_POLL_MS : POLL_MS;
             while (this.is_running() && !this.transport.closed) {
                 foreach (Link link in this.links) {
                     if (link.due != 0 && get_monotonic_time() >= link.due && this.is_running()) {
                         this.connect_device(link);
+                    } else if (link.due == 0) {
+                        this.follow_app(link);
                     }
                 }
-                uint8[]? frame = this.transport.next_notification(POLL_MS);
+                uint8[]? frame = this.transport.next_notification(poll_ms);
                 if (frame != null) {
                     this.dispatch(frame);
                 }
@@ -153,11 +193,11 @@ namespace Mousa.Remapping
             client.force_long = !this.is_receiver;
             if (client.ping(1500) != null) {
                 var remapper = new DeviceRemapper(client, link.device_id, this.profile, this.executor);
-                if (remapper.apply()) {
+                if (remapper.apply(this.current_app())) {
                     link.remapper = remapper;
                     link.failures = 0;
-                    message("%s: perfil aplicado (%d controles)",
-                        link.device_id, remapper.applied_count());
+                    message("%s: perfil «%s» aplicado (%d controles)",
+                        link.device_id, remapper.profile_name(), remapper.applied_count());
                     return;
                 }
                 remapper.restore(); // que no quede a medias

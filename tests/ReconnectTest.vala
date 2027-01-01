@@ -133,6 +133,7 @@ class RecordingExecutor : ActionExecutor
 {
     public int presses = 0;
     public int releases = 0;
+    public int last_key = 0;
 
     public RecordingExecutor()
     {
@@ -141,6 +142,7 @@ class RecordingExecutor : ActionExecutor
 
     public override void execute_press(RemapAction action)
     {
+        this.last_key = action.key_code;
         AtomicInt.inc(ref this.presses);
     }
 
@@ -154,7 +156,9 @@ const string PROFILE = """{"mappings":[
  {"device":"046d:c548/2","cid":"0x0053","action":{"type":"mouse_button","button":"BTN_SIDE"}},
  {"device":"046d:c548/2","cid":"thumb_wheel","action":{"type":"none"},
   "gestures":{"up":{"type":"key","key":"KEY_VOLUMEUP"}}},
- {"device":"046d:c548/3","cid":"0x0053","action":{"type":"key","key":"KEY_A"}}]}""";
+ {"device":"046d:c548/3","cid":"0x0053","action":{"type":"key","key":"KEY_A"}}],
+ "app_profiles":[{"device":"046d:c548/2","name":"Editor","apps":["editor.desktop"],"mappings":[
+ {"device":"046d:c548/2","cid":"0x00C3","action":{"type":"key","key":"KEY_B"}}]}]}""";
 
 delegate bool Condition();
 
@@ -228,6 +232,34 @@ int main()
     receiver.send({ 0x10, 2, 0x41, 0x10, 0x00, 0x34, 0xB0 });
     expect("no pierde eventos durante una petición", 2000, () => executor.presses == count + 1);
 
+    // Perfiles por aplicación.
+    Thread.usleep(600000);
+    receiver.send({ 0x11, 3, FakeMouse.REPROG, 0, 0, 0 });
+    worker.set_app("editor.desktop");
+    expect("cambia los desvíos con la aplicación", 1000,
+        () => !mouse.diverted[0] && mouse.diverted[1] && !mouse.wheel_diverted);
+    expect("no toca a los dispositivos sin perfil propio", 0, () => second.diverted[0]);
+    uint8[] press_c3 = { 0x11, 2, FakeMouse.REPROG, 0, 0, 0xC3 };
+    receiver.send(press_c3);
+    expect("usa la acción de la aplicación", 1000, () => executor.last_key == 48);
+    worker.set_app("otra.desktop");
+    Thread.usleep(300000);
+    expect("no cambia con un botón pulsado", 0, () => mouse.diverted[1]);
+    receiver.send(release);
+    expect("al soltar vuelve al general", 1000,
+        () => mouse.diverted[0] && !mouse.diverted[1] && mouse.wheel_diverted);
+    int writes = mouse.diversions;
+    worker.set_app("");
+    Thread.usleep(300000);
+    expect("sin cambio de perfil no escribe nada", 0, () => mouse.diversions == writes);
+    mouse.lose_config();
+    worker.set_app("editor.desktop");
+    receiver.send({ 0x11, 2, FakeMouse.STATUS, 0, 1, 1, 1 });
+    expect("al reconectar conserva el de la aplicación", 2000,
+        () => !mouse.diverted[0] && mouse.diverted[1]);
+    worker.set_app("");
+    expect("vuelta al general", 1500, () => mouse.diverted[0] && mouse.wheel_diverted);
+
     worker.stop();
     expect("al parar restaura los controles", 0,
         () => !mouse.diverted[0] && !mouse.wheel_diverted && !second.diverted[0]);
@@ -242,7 +274,7 @@ int main()
     Thread.usleep(300000);
     int reads = gone.reads;
     Thread.usleep(1000000);
-    expect("en reposo no da vueltas", 0, () => gone.reads - reads <= 6);
+    expect("en reposo no da vueltas", 0, () => gone.reads - reads <= 30);
     gone.unplug();
     expect("termina al desaparecer el nodo", 1000, () => finished && !worker2.unsupported);
     worker2.stop();

@@ -1,6 +1,7 @@
 using Mousa.Devices;
 using Mousa.Remapping;
 using Mousa.Hidpp;
+using Mousa.Focus;
 
 namespace Mousa
 {
@@ -15,6 +16,7 @@ namespace Mousa
         private ProfileController profiles;
         private DeviceCatalog catalog;
         private HostLabels host_labels;
+        private FocusWatcher focus = new FocusWatcher();
 
         private Gtk.ListBox device_list;
         // La página se adapta al ancho disponible (ver show_device).
@@ -31,6 +33,7 @@ namespace Mousa
         private DeviceDiagram? diagram = null;
         private ControlGrid? grid = null;
         private ActionPanel? action_panel = null;
+        private Gtk.Label? focus_note = null;
         private Adw.Clamp? action_clamp = null;
 
         public Window(Gtk.Application app)
@@ -45,6 +48,8 @@ namespace Mousa
             this.controller = new DevicesController();
             this.controller.loaded.connect(this.on_devices_loaded);
             this.build_ui();
+            this.focus.changed.connect(this.update_focus_note);
+            this.focus.start.begin();
             this.reload();
         }
 
@@ -183,15 +188,26 @@ namespace Mousa
             });
             this.profile_bar.create_requested.connect(() => this.create_profile.begin(info.device_id));
             this.profile_bar.delete_requested.connect(() => this.delete_profile.begin(info.device_id));
+            this.profile_bar.apps_requested.connect(() => this.edit_apps(info.device_id));
             this.profile_bar.halign = Gtk.Align.END;
             box.append(this.profile_bar);
+            this.focus_note = new Gtk.Label("Este perfil aún no se aplicará solo: falta activar la "
+                + "extensión «Mousa» de GNOME, que indica qué aplicación estás usando.");
+            this.focus_note.wrap = true;
+            this.focus_note.xalign = 1;
+            this.focus_note.add_css_class("warning");
+            this.focus_note.add_css_class("caption");
+            box.append(this.focus_note);
+            this.update_focus_note();
 
             Gtk.Box split;
             Gtk.Box lower;
             this.build_controls(info, out split, out lower);
             box.append(split);
             box.append(lower);
-            if (SettingsPanel.has_settings(info)) {
+            // Los ajustes son del perfil general: no cambian con la aplicación.
+            if (SettingsPanel.has_settings(info)
+                && this.profiles.active_apps(info.device_id).length == 0) {
                 lower.append(new SettingsPanel(info, this.profiles));
             }
             lower.visible = lower.get_first_child() != null;
@@ -224,6 +240,14 @@ namespace Mousa
             layout.append(new Gtk.Separator(Gtk.Orientation.HORIZONTAL));
             layout.append(scroll);
             this.page.child = layout;
+        }
+
+        private void update_focus_note()
+        {
+            if (this.focus_note != null && this.current_device != null) {
+                this.focus_note.visible = !this.focus.available
+                    && this.profiles.active_apps(this.current_device.device_id).length > 0;
+            }
         }
 
         // split: imagen con el panel de acciones al lado. lower: fila inferior,
@@ -398,11 +422,15 @@ namespace Mousa
         private async void change_profile(owned ProfileOperation operation)
         {
             DeviceInfo info = this.current_device;
+            string before = this.profiles.applied_json();
             try {
                 if (yield this.resolve_unsaved(info.device_id)) {
                     operation();
-                    this.apply_to_daemon.begin(
-                        "Perfil «%s» cargado".printf(this.profiles.active_name(info.device_id)));
+                    // Abrir un perfil de aplicaciones no cambia nada en uso.
+                    if (this.profiles.applied_json() != before) {
+                        this.apply_to_daemon.begin(
+                            "Perfil «%s» cargado".printf(this.profiles.active_name(info.device_id)));
+                    }
                 }
             } catch (Error e) {
                 this.toast("No se pudo cambiar el perfil: %s".printf(e.message));
@@ -447,7 +475,11 @@ namespace Mousa
             entry.activates_default = true;
             var dialog = new Adw.AlertDialog("Añadir perfil",
                 "Empieza como una copia del perfil actual.");
-            dialog.extra_child = entry;
+            var only_apps = new Gtk.CheckButton.with_label("Usar solo en algunas aplicaciones");
+            var fields = new Gtk.Box(Gtk.Orientation.VERTICAL, 12);
+            fields.append(entry);
+            fields.append(only_apps);
+            dialog.extra_child = fields;
             dialog.add_response("cancel", "Cancelar");
             dialog.add_response("create", "Añadir");
             dialog.set_response_appearance("create", Adw.ResponseAppearance.SUGGESTED);
@@ -463,7 +495,34 @@ namespace Mousa
                 return;
             }
             string name = entry.text.strip();
-            yield this.change_profile(() => this.profiles.create_profile(device_id, name));
+            if (!only_apps.active) {
+                yield this.change_profile(() => this.profiles.create_profile(device_id, name, {}));
+                return;
+            }
+            var chooser = new AppChooser({}, this.profiles.taken_apps(device_id, null));
+            chooser.chosen.connect((apps) => {
+                string[] selected = apps;
+                this.change_profile.begin(
+                    () => this.profiles.create_profile(device_id, name, selected));
+            });
+            chooser.present(this);
+        }
+
+        private void edit_apps(string device_id)
+        {
+            var chooser = new AppChooser(this.profiles.active_apps(device_id),
+                this.profiles.taken_apps(device_id, this.profiles.active_name(device_id)));
+            chooser.chosen.connect((apps) => {
+                try {
+                    this.profiles.set_active_apps(device_id, apps);
+                } catch (Error e) {
+                    this.toast("No se pudieron cambiar las aplicaciones: %s".printf(e.message));
+                    return;
+                }
+                this.profile_bar.refresh();
+                this.apply_to_daemon.begin("Aplicaciones guardadas");
+            });
+            chooser.present(this);
         }
 
         private async void delete_profile(string device_id)

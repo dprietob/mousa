@@ -29,9 +29,11 @@ shared_sources = files(
   'src/modules/Devices/services/DeviceConnector.vala',
   'src/modules/Devices/services/ControlNames.vala',
   'src/modules/Input/services/UinputInjector.vala',
+  'src/modules/Focus/services/FocusWatcher.vala',
   'src/modules/Remapping/models/RemapAction.vala',
   'src/modules/Remapping/models/GestureActions.vala',
   'src/modules/Remapping/models/ControlMapping.vala',
+  'src/modules/Remapping/models/AppProfile.vala',
   'src/modules/Remapping/models/RemapProfile.vala',
   'src/modules/Remapping/services/KeyCodeNames.vala',
   'src/modules/Remapping/services/ActionExecutor.vala',
@@ -56,6 +58,7 @@ gui_sources = shared_sources + files(
   'src/modules/Remapping/models/ActionPreset.vala',
   'src/modules/Remapping/models/RotationPreset.vala',
   'src/modules/Remapping/services/ActionLabels.vala',
+  'src/modules/Remapping/services/AppNames.vala',
   'src/modules/Remapping/services/DaemonService.vala',
   'src/modules/Remapping/services/ProfileStore.vala',
   'src/modules/Remapping/controllers/ProfileController.vala',
@@ -65,6 +68,7 @@ gui_sources = shared_sources + files(
   'src/modules/Remapping/ui/ActionPanel.vala',
   'src/modules/Remapping/ui/ControlGrid.vala',
   'src/modules/Remapping/ui/ProfileBar.vala',
+  'src/modules/Remapping/ui/AppChooser.vala',
 )
 
 probe_sources = shared_sources + files(
@@ -134,6 +138,12 @@ configure_file(
   output: 'mousa.service',
   configuration: { 'bindir': get_option('prefix') / get_option('bindir') },
   install_dir: get_option('prefix') / get_option('libdir') / 'systemd' / 'user',
+)
+
+# Extensión de GNOME Shell para los perfiles por aplicación
+install_subdir(
+  'packaging/gnome-extension/mousa@io.github.dprietob.mousa',
+  install_dir: get_option('prefix') / get_option('datadir') / 'gnome-shell' / 'extensions',
 )
 
 # Integración con el sistema: permisos sobre hidraw/uinput y carga del

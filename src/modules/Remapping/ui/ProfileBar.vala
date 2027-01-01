@@ -1,7 +1,8 @@
 namespace Mousa.Remapping
 {
 
-    // Selector de perfil del dispositivo, con botones de añadir y eliminar.
+    // Selector de perfil del dispositivo, con botones de añadir y eliminar y,
+    // en los que no son generales, las aplicaciones en las que se usan.
     // Solo pide las operaciones: la ventana decide qué hacer con los cambios
     // sin guardar y luego llama a refresh().
     public class ProfileBar : Gtk.Box
@@ -10,11 +11,14 @@ namespace Mousa.Remapping
         public signal void load_requested(string name);
         public signal void create_requested();
         public signal void delete_requested();
+        public signal void apps_requested();
 
         private ProfileController profiles;
         private string device_id;
         private Gtk.DropDown dropdown;
         private Gtk.Button delete_button;
+        private Gtk.Button apps_button;
+        private Gtk.Label apps_label;
         private string[] names = {};
         private bool loading = false;
 
@@ -23,6 +27,15 @@ namespace Mousa.Remapping
             Object(orientation: Gtk.Orientation.HORIZONTAL, spacing: 8);
             this.profiles = profiles;
             this.device_id = device_id;
+
+            this.apps_label = new Gtk.Label(null);
+            this.apps_label.ellipsize = Pango.EllipsizeMode.END;
+            this.apps_label.max_width_chars = 32;
+            this.apps_button = new Gtk.Button();
+            this.apps_button.child = this.apps_label;
+            this.apps_button.add_css_class("flat");
+            this.apps_button.clicked.connect(() => this.apps_requested());
+            this.append(this.apps_button);
 
             var title = new Gtk.Label("Perfil");
             title.add_css_class("heading");
@@ -61,7 +74,14 @@ namespace Mousa.Remapping
                     this.dropdown.selected = i;
                 }
             }
-            this.delete_button.sensitive = this.names.length > 1;
+            this.delete_button.sensitive = this.profiles.can_delete_active(this.device_id);
+            string[] apps = this.profiles.active_apps(this.device_id);
+            this.apps_button.visible = apps.length > 0;
+            if (apps.length > 0) {
+                string text = AppNames.describe(apps);
+                this.apps_label.label = "Solo en %s".printf(text);
+                this.apps_button.tooltip_text = "%s\nPulsa para cambiar las aplicaciones".printf(text);
+            }
             this.loading = false;
         }
     }

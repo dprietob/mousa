@@ -15,6 +15,22 @@ namespace Mousa.Remapping
         // considerar que ha habido gesto en vez de una pulsación simple.
         private const int GESTURE_THRESHOLD = 50;
 
+        private enum ControlState
+        {
+            NATIVE,
+            DIVERTED,
+            RAW_XY, // desviado y con el movimiento, para gestos
+        }
+
+        private class Control
+        {
+            public uint16 cid;
+            public ControlState state = ControlState.NATIVE;
+        }
+
+        // Última aplicación indicada con use_app.
+        public string app { get; private set; default = ""; }
+
         // Índice de WIRELESS_DEVICE_STATUS, o -1 si no la tiene.
         public int status_idx { get; private set; default = -1; }
 
@@ -24,10 +40,14 @@ namespace Mousa.Remapping
         private ActionExecutor executor;
 
         private int feat_idx = -1;
-        private ControlMapping[] applied = {};
-        // Rueda del pulgar desviada: índice de su feature (-1 = sin desviar),
-        // unidades de giro por acción y giro acumulado.
+        // Controles que usa algún perfil y las acciones del que está en uso.
+        private Control[] controls = {};
+        private ControlMapping[] mappings = {};
+        private AppProfile? app_profile = null;
+        private bool ready = false;
+        // Rueda del pulgar: índice de su feature (-1 = no se usa), unidades de giro por acción y giro acumulado.
         private int thumb_idx = -1;
+        private bool thumb_diverted = false;
         private int thumb_step = 1;
         private int thumb_rotation = 0;
 
@@ -47,11 +67,14 @@ namespace Mousa.Remapping
 
         // Desvía los controles y aplica los ajustes. Devuelve false si el
         // dispositivo ha dejado de responder y conviene reintentarlo.
-        public bool apply()
+        public bool apply(string app)
         {
             this.status_idx = this.client.wireless_status_index();
-            ControlMapping[] mappings = this.profile.mappings_for(this.device_id);
-            if (mappings.length > 0 && !this.divert(mappings)) {
+            uint16[] cids = this.profile.configured_cids(this.device_id);
+            if (cids.length > 0 && !this.prepare(cids)) {
+                return false;
+            }
+            if (!this.use_app(app)) {
                 return false;
             }
             DeviceSettings? settings = this.profile.find_settings(this.device_id);
@@ -61,51 +84,56 @@ namespace Mousa.Remapping
             return this.client.ping(1500) != null;
         }
 
-        private bool divert(ControlMapping[] mappings)
+        // Averigua el estado de los controles que usa algún perfil,
+        // validándolos contra la tabla real del dispositivo.
+        private bool prepare(uint16[] cids)
         {
             this.feat_idx = this.client.reprog4_index();
             if (this.feat_idx < 0) {
                 warning("%s: sin acceso a los controles (%s)", this.device_id, this.client.last_error);
                 return false;
             }
-            // Validar cada cid contra la tabla real del dispositivo.
-            ControlInfo[] controls = new ListControlsAction(this.client).execute();
-            if (controls.length == 0 || controls.length != this.client.control_count(this.feat_idx)) {
+            ControlInfo[] table = new ListControlsAction(this.client).execute();
+            if (table.length == 0 || table.length != this.client.control_count(this.feat_idx)) {
                 return false; // tabla a medias: ha dejado de responder
             }
-            foreach (ControlMapping mapping in mappings) {
-                if (mapping.cid == ControlInfo.CID_THUMB_WHEEL) {
-                    if (!this.divert_thumb_wheel()) {
+            foreach (uint16 cid in cids) {
+                if (cid == ControlInfo.CID_THUMB_WHEEL) {
+                    if (!this.prepare_thumb_wheel()) {
                         return false;
                     }
                     continue;
                 }
-                ControlInfo? control = null;
-                foreach (ControlInfo candidate in controls) {
-                    if (candidate.cid == mapping.cid) {
-                        control = candidate;
+                bool divertable = false;
+                foreach (ControlInfo candidate in table) {
+                    if (candidate.cid == cid) {
+                        divertable = candidate.has_flag(ControlInfo.FLAG_DIVERTABLE);
                     }
                 }
-                if (control == null || !control.has_flag(ControlInfo.FLAG_DIVERTABLE)) {
+                if (!divertable) {
                     warning("%s: el control 0x%04X no se puede reasignar; se ignora",
-                        this.device_id, mapping.cid);
+                        this.device_id, cid);
                     continue;
                 }
-                bool done = this.client.set_diverted(this.feat_idx, mapping.cid, true);
-                if (done && mapping.gestures != null) {
-                    done = this.client.set_raw_xy(this.feat_idx, mapping.cid, true);
-                }
-                if (!done) {
-                    warning("%s: no se pudo desviar 0x%04X (%s)",
-                        this.device_id, mapping.cid, this.client.last_error);
+                // Puede quedar algún desvío de antes de la reconexión.
+                uint16 mapped_to;
+                int flags = this.client.get_cid_reporting(this.feat_idx, cid, out mapped_to);
+                if (flags < 0) {
                     return false;
                 }
-                this.applied += mapping;
+                var control = new Control();
+                control.cid = cid;
+                if ((flags & ControlInfo.MAPPING_RAW_XY) != 0) {
+                    control.state = ControlState.RAW_XY;
+                } else if ((flags & ControlInfo.MAPPING_DIVERTED) != 0) {
+                    control.state = ControlState.DIVERTED;
+                }
+                this.controls += control;
             }
             return true;
         }
 
-        private bool divert_thumb_wheel()
+        private bool prepare_thumb_wheel()
         {
             int index = this.client.thumb_wheel_index();
             if (index < 0 && this.client.ping(1500) != null) {
@@ -113,8 +141,8 @@ namespace Mousa.Remapping
                 return true;
             }
             int resolution = this.client.thumb_wheel_resolution();
-            if (resolution <= 0 || !this.client.set_thumb_wheel_diverted(true)) {
-                warning("%s: no se pudo desviar la rueda horizontal (%s)",
+            if (resolution <= 0 || !this.client.set_thumb_wheel_diverted(false)) {
+                warning("%s: no se pudo preparar la rueda horizontal (%s)",
                     this.device_id, this.client.last_error);
                 return false;
             }
@@ -123,21 +151,106 @@ namespace Mousa.Remapping
             return true;
         }
 
+        // Cambia al perfil de una aplicación. Solo escribe en el dispositivo
+        // si cambia qué controles están desviados. No debe llamarse con algo
+        // pulsado: se soltaría con la acción del otro perfil.
+        public bool use_app(string app)
+        {
+            AppProfile? next = this.profile.app_profile_for(this.device_id, app);
+            bool same = this.ready && next == this.app_profile;
+            this.app = app;
+            if (same) {
+                return true;
+            }
+            this.app_profile = next;
+            this.mappings = next != null ? next.mappings : this.profile.mappings_for(this.device_id);
+            this.thumb_rotation = 0;
+            foreach (Control control in this.controls) {
+                ControlMapping? mapping = this.find(control.cid);
+                ControlState wanted = mapping == null ? ControlState.NATIVE
+                    : mapping.gestures != null ? ControlState.RAW_XY : ControlState.DIVERTED;
+                if (!this.set_state(control, wanted)) {
+                    warning("%s: no se pudo configurar 0x%04X (%s)",
+                        this.device_id, control.cid, this.client.last_error);
+                    return false;
+                }
+            }
+            bool thumb = this.thumb_idx >= 0 && this.find(ControlInfo.CID_THUMB_WHEEL) != null;
+            if (thumb != this.thumb_diverted) {
+                if (!this.client.set_thumb_wheel_diverted(thumb)) {
+                    warning("%s: no se pudo configurar la rueda horizontal (%s)",
+                        this.device_id, this.client.last_error);
+                    return false;
+                }
+                this.thumb_diverted = thumb;
+            }
+            this.ready = true;
+            return true;
+        }
+
+        private bool set_state(Control control, ControlState wanted)
+        {
+            if (control.state == wanted) {
+                return true;
+            }
+            if (control.state == ControlState.RAW_XY
+                && !this.client.set_raw_xy(this.feat_idx, control.cid, false)) {
+                return false;
+            }
+            if (!this.client.set_diverted(this.feat_idx, control.cid, wanted != ControlState.NATIVE)) {
+                return false;
+            }
+            if (wanted == ControlState.RAW_XY
+                && !this.client.set_raw_xy(this.feat_idx, control.cid, true)) {
+                return false;
+            }
+            control.state = wanted;
+            return true;
+        }
+
+        public bool is_busy()
+        {
+            return this.pressed.length > 0;
+        }
+
+        public string profile_name()
+        {
+            return this.app_profile != null ? this.app_profile.name : "general";
+        }
+
         public int applied_count()
         {
-            return this.applied.length + (this.thumb_idx >= 0 ? 1 : 0);
+            int count = this.thumb_diverted ? 1 : 0;
+            foreach (Control control in this.controls) {
+                if (control.state != ControlState.NATIVE) {
+                    count++;
+                }
+            }
+            return count;
+        }
+
+        private ControlMapping? find(uint16 cid)
+        {
+            foreach (ControlMapping mapping in this.mappings) {
+                if (mapping.cid == cid) {
+                    return mapping;
+                }
+            }
+            return null;
         }
 
         // Comprueba si el dispositivo conserva lo aplicado: al despertar lo
         // mantiene; al apagarse lo pierde.
         public bool is_still_applied()
         {
-            if (this.applied.length == 0) {
-                return false; // sin nada que consultar: aplicar de nuevo
+            foreach (Control control in this.controls) {
+                if (control.state != ControlState.NATIVE) {
+                    uint16 mapped_to;
+                    int flags = this.client.get_cid_reporting(this.feat_idx, control.cid, out mapped_to);
+                    return flags >= 0 && (flags & ControlInfo.MAPPING_DIVERTED) != 0;
+                }
             }
-            uint16 mapped_to;
-            int flags = this.client.get_cid_reporting(this.feat_idx, this.applied[0].cid, out mapped_to);
-            return flags >= 0 && (flags & ControlInfo.MAPPING_DIVERTED) != 0;
+            return false; // sin nada que consultar: aplicar de nuevo
         }
 
         // Devuelve los controles a su comportamiento de fábrica.
@@ -147,14 +260,12 @@ namespace Mousa.Remapping
             if (this.applied_count() == 0 || this.client.ping(1000) == null) {
                 return; // ausente: al volver ya no tendrá los desvíos
             }
-            if (this.thumb_idx >= 0) {
+            if (this.thumb_diverted) {
                 this.client.set_thumb_wheel_diverted(false);
+                this.thumb_diverted = false;
             }
-            foreach (ControlMapping mapping in this.applied) {
-                if (mapping.gestures != null) {
-                    this.client.set_raw_xy(this.feat_idx, mapping.cid, false);
-                }
-                this.client.set_diverted(this.feat_idx, mapping.cid, false);
+            foreach (Control control in this.controls) {
+                this.set_state(control, ControlState.NATIVE);
             }
         }
 
@@ -181,7 +292,9 @@ namespace Mousa.Remapping
                 return;
             }
             if (ev.kind == ControlEventKind.THUMB_WHEEL) {
-                this.handle_thumb_wheel(ev.rotation);
+                if (this.thumb_diverted) {
+                    this.handle_thumb_wheel(ev.rotation);
+                }
                 return;
             }
             if (ev.kind == ControlEventKind.RAW_XY) {
@@ -208,7 +321,7 @@ namespace Mousa.Remapping
 
         private void handle_press(uint16 cid)
         {
-            ControlMapping? mapping = this.profile.find(this.device_id, cid);
+            ControlMapping? mapping = this.find(cid);
             if (mapping == null) {
                 return;
             }
@@ -223,7 +336,7 @@ namespace Mousa.Remapping
 
         private void handle_release(uint16 cid)
         {
-            ControlMapping? mapping = this.profile.find(this.device_id, cid);
+            ControlMapping? mapping = this.find(cid);
             if (mapping == null) {
                 return;
             }
@@ -249,7 +362,7 @@ namespace Mousa.Remapping
                 this.thumb_rotation = 0; // cambio de sentido
             }
             this.thumb_rotation += rotation;
-            ControlMapping? mapping = this.profile.find(this.device_id, ControlInfo.CID_THUMB_WHEEL);
+            ControlMapping? mapping = this.find(ControlInfo.CID_THUMB_WHEEL);
             GestureActions? turns = mapping != null ? mapping.gestures : null;
             while (this.thumb_rotation.abs() >= this.thumb_step) {
                 int direction = this.thumb_rotation > 0 ? 1 : -1;

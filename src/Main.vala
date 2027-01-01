@@ -2,7 +2,7 @@ namespace Mousa {
 
 public class Application : Adw.Application {
 	public Application() {
-		Object(application_id: "es.dani.Mousa", flags: GLib.ApplicationFlags.DEFAULT_FLAGS);
+		Object(application_id: "io.github.dprietob.mousa", flags: GLib.ApplicationFlags.DEFAULT_FLAGS);
 	}
 
 	protected override void activate() {

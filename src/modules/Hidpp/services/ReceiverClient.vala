@@ -33,7 +33,17 @@ public class ReceiverClient : Object {
 	}
 
 	// Pide los avisos de conexión conservando los que ya estén activos.
+	// Insiste porque el receptor puede perder alguna petición si está ocupado.
 	public bool enable_connection_notifications() {
+		for (int attempt = 0; attempt < 3 && !this.transport.closed; attempt++) {
+			if (this.try_enable_notifications()) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private bool try_enable_notifications() {
 		uint8[]? flags = this.request(READ_REGISTER, { 0, 0, 0 });
 		if (flags == null) {
 			return false;

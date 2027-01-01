@@ -14,6 +14,12 @@ namespace Mousa.Remapping
 
         public ControlMapping[] mappings = {};
         public DeviceSettings[] device_settings = {};
+        // Aplicaciones del perfil; vacío si es general. Solo en los ficheros
+        // de cada perfil (ProfileStore).
+        public string[] apps = {};
+        // Perfiles por aplicación de todos los dispositivos. Solo en
+        // mappings.json, que es lo que lee el daemon.
+        public AppProfile[] app_profiles = {};
         // Nombre del perfil activo por dispositivo. Solo lo usa la GUI.
         public HashTable<string, string> active_profiles =
             new HashTable<string, string>(str_hash, str_equal);
@@ -51,6 +57,16 @@ namespace Mousa.Remapping
                 }
                 profile.device_settings = settings;
             }
+            if (root_object.has_member("apps")) {
+                profile.apps = read_strings(root_object.get_array_member("apps"));
+            }
+            if (root_object.has_member("app_profiles")) {
+                AppProfile[] app_profiles = {};
+                foreach (var node in root_object.get_array_member("app_profiles").get_elements()) {
+                    app_profiles += read_app_profile(node.get_object());
+                }
+                profile.app_profiles = app_profiles;
+            }
             if (root_object.has_member("active_profiles")) {
                 var active = root_object.get_object_member("active_profiles");
                 foreach (string device_id in active.get_members()) {
@@ -58,6 +74,65 @@ namespace Mousa.Remapping
                 }
             }
             return profile;
+        }
+
+        private static string[] read_strings(Json.Array array)
+        {
+            string[] result = {};
+            foreach (var node in array.get_elements()) {
+                result += node.get_string();
+            }
+            return result;
+        }
+
+        private static AppProfile read_app_profile(Json.Object obj) throws Error
+        {
+            var result = new AppProfile();
+            result.device_id = obj.get_string_member("device");
+            result.name = obj.get_string_member("name");
+            result.apps = read_strings(obj.get_array_member("apps"));
+            ControlMapping[] mappings = {};
+            foreach (var node in obj.get_array_member("mappings").get_elements()) {
+                ControlMapping mapping = read_mapping(node.get_object());
+                if (mapping.device_id == result.device_id) {
+                    mappings += mapping;
+                }
+            }
+            result.mappings = mappings;
+            return result;
+        }
+
+        // Perfil que corresponde a una aplicación, o null si es el general.
+        public AppProfile? app_profile_for(string device_id, string app)
+        {
+            foreach (var candidate in this.app_profiles) {
+                if (candidate.device_id == device_id && app in candidate.apps) {
+                    return candidate;
+                }
+            }
+            return null;
+        }
+
+        // Controles con acción en algún perfil del dispositivo, sin repetir.
+        public uint16[] configured_cids(string device_id)
+        {
+            uint16[] cids = {};
+            foreach (var mapping in this.mappings_for(device_id)) {
+                if (!(mapping.cid in cids)) {
+                    cids += mapping.cid;
+                }
+            }
+            foreach (var app_profile in this.app_profiles) {
+                if (app_profile.device_id != device_id) {
+                    continue;
+                }
+                foreach (var mapping in app_profile.mappings) {
+                    if (!(mapping.cid in cids)) {
+                        cids += mapping.cid;
+                    }
+                }
+            }
+            return cids;
         }
 
         // Copia independiente: comparte las acciones, que no se modifican
@@ -71,10 +146,12 @@ namespace Mousa.Remapping
             this.active_profiles.foreach((device_id, name) => {
                 result.active_profiles.set(device_id, name);
             });
+            result.apps = this.apps;
+            result.app_profiles = this.app_profiles;
             return result;
         }
 
-        // Dispositivos con algún mapeo o ajuste, sin repetir.
+        // Dispositivos con algo configurado, sin repetir.
         public string[] device_ids()
         {
             var seen = new GenericSet<string>(str_hash, str_equal);
@@ -87,6 +164,11 @@ namespace Mousa.Remapping
             foreach (var settings in this.device_settings) {
                 if (seen.add(settings.device_id)) {
                     ids += settings.device_id;
+                }
+            }
+            foreach (var app_profile in this.app_profiles) {
+                if (seen.add(app_profile.device_id)) {
+                    ids += app_profile.device_id;
                 }
             }
             return ids;
@@ -156,6 +238,31 @@ namespace Mousa.Remapping
             }
             builder.end_array();
 
+            if (this.apps.length > 0) {
+                builder.set_member_name("apps");
+                write_strings(builder, this.apps);
+            }
+            if (this.app_profiles.length > 0) {
+                builder.set_member_name("app_profiles");
+                builder.begin_array();
+                foreach (var app_profile in this.app_profiles) {
+                    builder.begin_object();
+                    builder.set_member_name("device");
+                    builder.add_string_value(app_profile.device_id);
+                    builder.set_member_name("name");
+                    builder.add_string_value(app_profile.name);
+                    builder.set_member_name("apps");
+                    write_strings(builder, app_profile.apps);
+                    builder.set_member_name("mappings");
+                    builder.begin_array();
+                    foreach (var mapping in app_profile.mappings) {
+                        write_mapping(builder, mapping);
+                    }
+                    builder.end_array();
+                    builder.end_object();
+                }
+                builder.end_array();
+            }
             if (this.active_profiles.size() > 0) {
                 builder.set_member_name("active_profiles");
                 builder.begin_object();
@@ -172,6 +279,15 @@ namespace Mousa.Remapping
             generator.set_root(builder.get_root());
             generator.pretty = true;
             return generator.to_data(null);
+        }
+
+        private static void write_strings(Json.Builder builder, string[] values)
+        {
+            builder.begin_array();
+            foreach (string value in values) {
+                builder.add_string_value(value);
+            }
+            builder.end_array();
         }
 
         private static void write_mapping(Json.Builder builder, ControlMapping mapping)

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <gresources>
-  <gresource prefix="/es/dani/Mousa">
+  <gresource prefix="/io/github/dprietob/mousa">
     <file>style.css</file>
     <!-- Una carpeta por modelo: ver data/devices/README.md -->
     <file>devices/mx-master-3s/device.json</file>

@@ -8,7 +8,7 @@ namespace Mousa.Devices
     public class DeviceCatalog : Object
     {
 
-        private const string RESOURCE_ROOT = "resource:///es/dani/Mousa/devices";
+        private const string RESOURCE_ROOT = "resource:///io/github/dprietob/mousa/devices";
 
         private DeviceDefinition[] definitions = {};
 
