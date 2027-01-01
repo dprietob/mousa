@@ -186,11 +186,15 @@ namespace Mousa
             this.profile_bar.halign = Gtk.Align.END;
             box.append(this.profile_bar);
 
-            Gtk.Box split = this.build_controls(info);
+            Gtk.Box split;
+            Gtk.Box lower;
+            this.build_controls(info, out split, out lower);
             box.append(split);
+            box.append(lower);
             if (SettingsPanel.has_settings(info)) {
-                box.append(new SettingsPanel(info, this.profiles));
+                lower.append(new SettingsPanel(info, this.profiles));
             }
+            lower.visible = lower.get_first_child() != null;
 
             // Sin ancho suficiente, cabecera y editor se apilan.
             if (this.breakpoint != null) {
@@ -200,6 +204,8 @@ namespace Mousa
                 Adw.BreakpointConditionLengthType.MAX_WIDTH, SIDE_BY_SIDE_MIN_WIDTH, Adw.LengthUnit.PX));
             this.breakpoint.add_setter(header, "orientation", Gtk.Orientation.VERTICAL);
             this.breakpoint.add_setter(split, "orientation", Gtk.Orientation.VERTICAL);
+            this.breakpoint.add_setter(lower, "orientation", Gtk.Orientation.VERTICAL);
+            this.breakpoint.add_setter(lower, "homogeneous", false);
             this.breakpoint.add_setter(this.action_clamp, "maximum-size", int.MAX);
             // Apilados, el scroll es el de la página: nada encoge ni tiene
             // scroll propio.
@@ -220,7 +226,9 @@ namespace Mousa
             this.page.child = layout;
         }
 
-        private Gtk.Box build_controls(DeviceInfo info)
+        // split: imagen con el panel de acciones al lado. lower: fila inferior,
+        // donde van los ajustes y, si la imagen es apaisada, el panel.
+        private void build_controls(DeviceInfo info, out Gtk.Box split, out Gtk.Box lower)
         {
             DeviceDefinition? definition = this.catalog.find(info);
             this.diagram = definition != null ? new DeviceDiagram(definition) : null;
@@ -266,8 +274,9 @@ namespace Mousa
             this.action_panel.mapping_changed.connect(this.on_mapping_changed);
 
             bool wide = definition != null && definition.is_wide();
-            var split = new Gtk.Box(
-                wide ? Gtk.Orientation.VERTICAL : Gtk.Orientation.HORIZONTAL, 24);
+            split = new Gtk.Box(Gtk.Orientation.HORIZONTAL, 24);
+            lower = new Gtk.Box(Gtk.Orientation.HORIZONTAL, 24);
+            lower.homogeneous = true;
             split.append(left);
             if (!wide) {
                 // Lado a lado se ocupa el alto de la ventana: la imagen se
@@ -277,8 +286,6 @@ namespace Mousa
                     this.diagram.vexpand = true;
                     this.diagram.shrinkable = true;
                 }
-            } else {
-                this.action_panel.scroller.vscrollbar_policy = Gtk.PolicyType.NEVER;
             }
             // Al lado de la imagen, ancho fijo: si dependiera del control
             // seleccionado, la imagen se movería al cambiar de uno a otro.
@@ -286,7 +293,7 @@ namespace Mousa
             this.action_clamp.child = this.action_panel;
             this.action_clamp.maximum_size = wide ? int.MAX : ACTION_PANEL_WIDTH;
             this.action_clamp.tightening_threshold = this.action_clamp.maximum_size;
-            split.append(this.action_clamp);
+            (wide ? lower : split).append(this.action_clamp);
             foreach (ControlInfo control in info.controls) {
                 this.update_control(control.cid);
             }
@@ -294,7 +301,6 @@ namespace Mousa
             if (definition != null && definition.zones.length > 0) {
                 this.on_control_selected(definition.zones[0].cid);
             }
-            return split;
         }
 
         private void on_control_selected(uint16 cid)

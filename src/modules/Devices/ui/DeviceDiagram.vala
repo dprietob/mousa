@@ -19,8 +19,9 @@ namespace Mousa.Devices
         private const int CALLOUT_WIDTH = 160;
         private const int MARKER_SIZE = 24;
         private const double MIN_SCALE = 0.45;
-        // Las imágenes altas pueden encoger algo más, hasta este alto.
+        // Las imágenes grandes pueden encoger algo más, hasta este tamaño.
         private const double MIN_HEIGHT = 400;
+        private const double MIN_WIDTH = 480;
         // Alto máximo en pantalla: más grande no aporta y obliga a hacer scroll.
         private const double MAX_HEIGHT = 560;
 
@@ -132,7 +133,9 @@ namespace Mousa.Devices
 
         private double min_scale()
         {
-            return double.min(MIN_SCALE, MIN_HEIGHT / this.definition.canvas_height);
+            return double.min(MIN_SCALE, double.min(
+                MIN_HEIGHT / this.definition.canvas_height,
+                MIN_WIDTH / this.definition.canvas_width));
         }
 
         private double max_scale()

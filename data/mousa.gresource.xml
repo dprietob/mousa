@@ -6,6 +6,6 @@
     <file>devices/mx-master-3s/device.json</file>
     <file>devices/mx-master-3s/image.png</file>
     <file>devices/mx-keys/device.json</file>
-    <file>devices/mx-keys/image.svg</file>
+    <file>devices/mx-keys/image.png</file>
   </gresource>
 </gresources>
