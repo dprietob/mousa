@@ -45,7 +45,7 @@ namespace Mousa.Devices
                     return 0;
                 });
             } catch (Error e) {
-                warning("No se pudo lanzar el hilo de descubrimiento: %s", e.message);
+                warning("Could not start the discovery thread: %s", e.message);
                 this.loading = false;
             }
         }
@@ -70,11 +70,11 @@ namespace Mousa.Devices
                     try {
                         sessions = DeviceConnector.connect_node(node);
                     } catch (Error e) {
-                        warning("No se pudo abrir %s: %s", node.path, e.message);
+                        warning("Could not open %s: %s", node.path, e.message);
                         continue;
                     }
                     if (sessions.length == 0) {
-                        warning("%s (%s): sin sesión HID++", node.path, node.display_name());
+                        warning("%s (%s): no HID++ session", node.path, node.display_name());
                         continue;
                     }
                     foreach (DeviceSession session in sessions) {
@@ -98,7 +98,7 @@ namespace Mousa.Devices
             if (dev_name != null && dev_name != "") {
                 info.name = dev_name;
             } else if (session.node.is_receiver()) {
-                info.name = "Dispositivo en slot %d".printf(session.devnumber);
+                info.name = _("Device in slot %d").printf(session.devnumber);
             } else {
                 info.name = session.node.display_name();
             }
@@ -108,6 +108,9 @@ namespace Mousa.Devices
             info.node_path = session.node.path;
             info.slot = session.node.is_receiver() ? session.devnumber : 0;
             info.dpi = client.get_dpi();
+            info.dpi_range = client.get_dpi_range();
+            info.wheel = client.get_wheel();
+            info.wheel_inverted = client.get_wheel_inverted();
             info.hosts = client.get_hosts();
 
             info.battery = client.battery_level();

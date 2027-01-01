@@ -2,6 +2,7 @@
 <gresources>
   <gresource prefix="/io/github/dprietob/mousa">
     <file>style.css</file>
+    <file preprocess="xml-stripblanks">icons/scalable/apps/io.github.dprietob.mousa.svg</file>
     <!-- Una carpeta por modelo: ver data/devices/README.md -->
     <file>devices/mx-master-3s/device.json</file>
     <file>devices/mx-master-3s/image.png</file>

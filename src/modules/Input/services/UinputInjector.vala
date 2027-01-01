@@ -24,7 +24,7 @@ namespace Mousa.Input
             this.fd = Posix.open("/dev/uinput", Posix.O_WRONLY | Posix.O_NONBLOCK);
             if (this.fd < 0) {
                 throw new FileError.FAILED(
-                    "No se pudo abrir /dev/uinput (errno %d). Revisa la regla udev/tmpfiles del grupo «input»."
+                    "Could not open /dev/uinput (errno %d). Check the udev rules in the README."
                         .printf(Posix.errno));
             }
 
@@ -52,10 +52,10 @@ namespace Mousa.Input
             setup.id.version = 1;
 
             if (Posix.ioctl(this.fd, Linux.UserspaceInput.UI_DEV_SETUP, &setup) < 0) {
-                throw new FileError.FAILED("UI_DEV_SETUP falló (errno %d)." .printf(Posix.errno));
+                throw new FileError.FAILED("UI_DEV_SETUP failed (errno %d)." .printf(Posix.errno));
             }
             if (Posix.ioctl(this.fd, Linux.UserspaceInput.UI_DEV_CREATE) < 0) {
-                throw new FileError.FAILED("UI_DEV_CREATE falló (errno %d)." .printf(Posix.errno));
+                throw new FileError.FAILED("UI_DEV_CREATE failed (errno %d)." .printf(Posix.errno));
             }
             this.created = true;
         }

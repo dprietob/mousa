@@ -29,14 +29,14 @@ namespace Mousa.Remapping
             if (catalog == null) {
                 const uint16 CTRL = (uint16) Linux.Input.KEY_LEFTCTRL;
                 catalog = {
-                    new RotationPreset("Volumen",
+                    new RotationPreset(_("Volume"),
                         RemapAction.key((uint16) Linux.Input.KEY_VOLUMEUP),
                         RemapAction.key((uint16) Linux.Input.KEY_VOLUMEDOWN)),
-                    new RotationPreset("Cambiar de pestaña",
+                    new RotationPreset(_("Switch tabs"),
                         RemapAction.combo({ CTRL, (uint16) Linux.Input.KEY_PAGEDOWN }),
                         RemapAction.combo({ CTRL, (uint16) Linux.Input.KEY_PAGEUP })),
                     // Teclado numérico: + y - no dependen del idioma.
-                    new RotationPreset("Zoom",
+                    new RotationPreset(_("Zoom"),
                         RemapAction.combo({ CTRL, (uint16) Linux.Input.KEY_KPPLUS }),
                         RemapAction.combo({ CTRL, (uint16) Linux.Input.KEY_KPMINUS }))
                 };

@@ -14,7 +14,6 @@ namespace Mousa.Remapping
 
         private const string PAGE_PRESETS = "presets";
         private const string PAGE_CUSTOM = "custom";
-        private const string DEFAULT_LABEL = "Predeterminado del dispositivo";
 
         // El usuario ha cambiado la asignación (null = de fábrica).
         public signal void mapping_changed(uint16 cid, ControlMapping? mapping);
@@ -53,12 +52,12 @@ namespace Mousa.Remapping
             this.scroller.child = box;
             this.append(this.scroller);
 
-            this.title = new Gtk.Label("Selecciona un control");
+            this.title = new Gtk.Label(_("Select a control"));
             this.title.xalign = 0;
             this.title.wrap = true;
             this.title.add_css_class("title-2");
             box.append(this.title);
-            this.hint = new Gtk.Label("Pulsa en la imagen el botón que quieras configurar.");
+            this.hint = new Gtk.Label(_("Click the button you want to configure in the picture."));
             this.hint.xalign = 0;
             this.hint.wrap = true;
             this.hint.add_css_class("caption");
@@ -66,8 +65,8 @@ namespace Mousa.Remapping
 
             this.mode = new Adw.ToggleGroup();
             this.mode.homogeneous = true;
-            this.mode.add(make_toggle(PAGE_PRESETS, "Acciones rápidas"));
-            this.mode.add(make_toggle(PAGE_CUSTOM, "Personalizada"));
+            this.mode.add(make_toggle(PAGE_PRESETS, _("Quick actions")));
+            this.mode.add(make_toggle(PAGE_CUSTOM, _("Custom")));
             this.mode.notify["active-name"].connect(this.update_visibility);
             box.append(this.mode);
 
@@ -87,7 +86,7 @@ namespace Mousa.Remapping
 
         private void build_button_editors(Gtk.Box box)
         {
-            string[] labels = { DEFAULT_LABEL };
+            string[] labels = { _("Device default") };
             foreach (ActionPreset preset in ActionPreset.all()) {
                 labels += preset.label;
             }
@@ -98,8 +97,8 @@ namespace Mousa.Remapping
             });
             box.append(this.presets);
 
-            this.action_editor = new ActionEditor(DEFAULT_LABEL,
-                "El control hace lo que trae de fábrica.");
+            this.action_editor = new ActionEditor(_("Device default"),
+                _("The control does what it does out of the box."));
             this.action_editor.changed.connect(() => {
                 // Mientras falte la tecla o el comando se conserva lo anterior.
                 if (this.action_editor.is_complete()) {
@@ -111,7 +110,7 @@ namespace Mousa.Remapping
 
         private void build_rotation_editors(Gtk.Box box)
         {
-            string[] labels = { DEFAULT_LABEL };
+            string[] labels = { _("Device default") };
             foreach (RotationPreset preset in RotationPreset.all()) {
                 labels += preset.label;
             }
@@ -131,7 +130,7 @@ namespace Mousa.Remapping
         {
             this.gesture_section = new Gtk.Box(Gtk.Orientation.VERTICAL, 12);
             this.gesture_section.margin_top = 12;
-            var label = new Gtk.Label("Gestos");
+            var label = new Gtk.Label(_("Gestures"));
             label.xalign = 0;
             label.add_css_class("heading");
             this.gesture_section.append(label);

@@ -18,7 +18,7 @@ namespace Mousa.Devices
             } catch (FileError.NOENT e) {
                 // Aún no hay etiquetas.
             } catch (Error e) {
-                warning("No se pudo leer %s: %s", path, e.message);
+                warning("Could not read %s: %s", path, e.message);
             }
         }
 

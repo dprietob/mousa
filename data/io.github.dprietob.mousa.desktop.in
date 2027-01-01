@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Mousa
+GenericName=Mouse and keyboard settings
+Comment=Configure Logitech mice and keyboards
+Exec=mousa
+Icon=io.github.dprietob.mousa
+Terminal=false
+Type=Application
+Categories=Settings;HardwareSettings;GTK;GNOME;
+Keywords=mouse;keyboard;logitech;buttons;gestures;dpi;

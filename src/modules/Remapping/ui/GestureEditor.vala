@@ -17,21 +17,21 @@ namespace Mousa.Remapping
         public GestureEditor.gestures()
         {
             Object(orientation: Gtk.Orientation.VERTICAL, spacing: 16);
-            const string LABEL = "Sin gesto";
-            const string HINT = "Al mover en esta dirección actúa como una pulsación normal.";
-            this.up_editor = this.add_row("Arriba", LABEL, HINT);
-            this.down_editor = this.add_row("Abajo", LABEL, HINT);
-            this.left_editor = this.add_row("Izquierda", LABEL, HINT);
-            this.right_editor = this.add_row("Derecha", LABEL, HINT);
+            string label = _("No gesture");
+            string hint = _("Moving in this direction acts as a normal click.");
+            this.up_editor = this.add_row(_("Up"), label, hint);
+            this.down_editor = this.add_row(_("Down"), label, hint);
+            this.left_editor = this.add_row(_("Left"), label, hint);
+            this.right_editor = this.add_row(_("Right"), label, hint);
         }
 
         public GestureEditor.rotation()
         {
             Object(orientation: Gtk.Orientation.VERTICAL, spacing: 16);
-            const string LABEL = "Predeterminado del dispositivo";
-            const string HINT = "Desplaza en horizontal.";
-            this.up_editor = this.add_row("Girar hacia delante", LABEL, HINT);
-            this.down_editor = this.add_row("Girar hacia atrás", LABEL, HINT);
+            string label = _("Device default");
+            string hint = _("Scrolls horizontally.");
+            this.up_editor = this.add_row(_("Turn forward"), label, hint);
+            this.down_editor = this.add_row(_("Turn backward"), label, hint);
         }
 
         private ActionEditor add_row(string title, string default_label, string default_hint)

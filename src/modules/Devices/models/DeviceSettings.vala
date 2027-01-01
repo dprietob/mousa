@@ -23,6 +23,16 @@ namespace Mousa.Devices
         // MULTIPLATFORM (0x4531): nombre de SO ("windows", "macos", ...).
         public string os { get; set; default = ""; }
 
+        // ADJUSTABLE_DPI; -1 sin tocar.
+        public int dpi { get; set; default = -1; }
+
+        // SMARTSHIFT: un WheelMode y su umbral; -1 sin tocar.
+        public int wheel_mode { get; set; default = -1; }
+        public int wheel_threshold { get; set; default = -1; }
+
+        // HIRES_WHEEL: sentido invertido; -1 sin tocar, 0/1 valor.
+        public int wheel_inverted { get; set; default = -1; }
+
         public DeviceSettings copy()
         {
             var result = new DeviceSettings();
@@ -34,6 +44,10 @@ namespace Mousa.Devices
             result.fn_swap = this.fn_swap;
             result.disable_mask = this.disable_mask;
             result.os = this.os;
+            result.dpi = this.dpi;
+            result.wheel_mode = this.wheel_mode;
+            result.wheel_threshold = this.wheel_threshold;
+            result.wheel_inverted = this.wheel_inverted;
             return result;
         }
     }

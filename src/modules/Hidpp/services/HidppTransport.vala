@@ -47,7 +47,7 @@ public class HidrawTransport : Object, HidppTransport {
 		this.fd = Posix.open(path, Posix.O_RDWR | Posix.O_NONBLOCK);
 		if (this.fd < 0) {
 			throw new FileError.FAILED(
-				"No se pudo abrir %s (errno %d). Necesitas permiso sobre el hidraw: instala packaging/99-mousa.rules (sudo), añade tu usuario al grupo «input» y re-inicia sesión."
+				"Could not open %s (errno %d). Access to the hidraw device is needed: see the udev rules in the README."
 					.printf(path, Posix.errno));
 		}
 	}

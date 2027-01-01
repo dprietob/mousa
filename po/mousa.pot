@@ -1,0 +1,949 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the mousa package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: mousa\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2027-01-02 00:03+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: src/Main.vala:72
+msgid ""
+"Configure the buttons, gestures and settings of your Logitech mouse and "
+"keyboard.\n"
+"\n"
+"Mousa is an independent project, not affiliated with or endorsed by Logitech."
+msgstr ""
+
+#. Translators: your name and, optionally, your email, one per line.
+#: src/Main.vala:78
+msgid "translator-credits"
+msgstr ""
+
+#: src/Window.vala:65
+msgid "Settings for Logitech devices"
+msgstr ""
+
+#: src/Window.vala:67
+msgid "Search for devices again"
+msgstr ""
+
+#: src/Window.vala:70 src/Window.vala:491
+msgid "Save"
+msgstr ""
+
+#: src/Window.vala:87
+msgid "Searching for devices…"
+msgstr ""
+
+#: src/Window.vala:109
+msgid "System"
+msgstr ""
+
+#: src/Window.vala:110
+msgid "Light"
+msgstr ""
+
+#: src/Window.vala:111
+msgid "Dark"
+msgstr ""
+
+#: src/Window.vala:113
+msgid "About Mousa"
+msgstr ""
+
+#: src/Window.vala:115
+msgid "Theme"
+msgstr ""
+
+#: src/Window.vala:119
+msgid "Main menu"
+msgstr ""
+
+#: src/Window.vala:168
+msgid "No devices found"
+msgstr ""
+
+#: src/Window.vala:169
+msgid "Check that it is turned on and connected to this computer."
+msgstr ""
+
+#: src/Window.vala:220
+msgid ""
+"This profile will not be applied automatically yet: enable the “Mousa” GNOME "
+"extension, which tells which application you are using."
+msgstr ""
+
+#: src/Window.vala:325
+#, c-format
+msgid "The device does not allow reassigning: %s."
+msgstr ""
+
+#: src/Window.vala:405
+msgid "For example, Windows 11"
+msgstr ""
+
+#: src/Window.vala:407
+#, c-format
+msgid "Label for computer %d"
+msgstr ""
+
+#: src/Window.vala:408
+#, c-format
+msgid ""
+"The device knows it as “%s”. Leave it empty to use what the device reports."
+msgstr ""
+
+#: src/Window.vala:411 src/Window.vala:489 src/Window.vala:520
+#: src/Window.vala:570 src/modules/Remapping/ui/AppChooser.vala:25
+msgid "Cancel"
+msgstr ""
+
+#: src/Window.vala:412 src/modules/Remapping/ui/AppChooser.vala:28
+msgid "Apply"
+msgstr ""
+
+#: src/Window.vala:422
+#, c-format
+msgid "Could not save the label: %s"
+msgstr ""
+
+#: src/Window.vala:436
+#, c-format
+msgid "Could not save: %s"
+msgstr ""
+
+#: src/Window.vala:439
+msgid "Saved"
+msgstr ""
+
+#: src/Window.vala:446
+#, c-format
+msgid "%s and applied"
+msgstr ""
+
+#: src/Window.vala:448
+#, c-format
+msgid "%s. The mousa service is not enabled: not applied yet"
+msgstr ""
+
+#: src/Window.vala:451
+#, c-format
+msgid "%s, but it could not be applied: %s"
+msgstr ""
+
+#: src/Window.vala:469
+#, c-format
+msgid "Profile “%s” loaded"
+msgstr ""
+
+#: src/Window.vala:473
+#, c-format
+msgid "Could not change the profile: %s"
+msgstr ""
+
+#: src/Window.vala:487
+msgid "Save changes?"
+msgstr ""
+
+#: src/Window.vala:488
+#, c-format
+msgid "The profile “%s” has unsaved changes."
+msgstr ""
+
+#: src/Window.vala:490
+msgid "Discard"
+msgstr ""
+
+#: src/Window.vala:511
+msgid "Profile name"
+msgstr ""
+
+#: src/Window.vala:513 src/modules/Remapping/ui/ProfileBar.vala:54
+msgid "Add profile"
+msgstr ""
+
+#: src/Window.vala:514
+msgid "It starts as a copy of the current profile."
+msgstr ""
+
+#: src/Window.vala:515
+msgid "Use only in some applications"
+msgstr ""
+
+#: src/Window.vala:521
+msgid "Add"
+msgstr ""
+
+#: src/Window.vala:556
+#, c-format
+msgid "Could not change the applications: %s"
+msgstr ""
+
+#: src/Window.vala:560
+msgid "Applications saved"
+msgstr ""
+
+#: src/Window.vala:567
+msgid "Delete the profile?"
+msgstr ""
+
+#: src/Window.vala:568
+#, c-format
+msgid "“%s” will be deleted and another profile of the device will be loaded."
+msgstr ""
+
+#: src/Window.vala:571
+msgid "Delete"
+msgstr ""
+
+#: src/modules/Devices/controllers/DevicesController.vala:101
+#, c-format
+msgid "Device in slot %d"
+msgstr ""
+
+#: src/modules/Devices/models/DeviceInfo.vala:40
+msgid "Unknown battery"
+msgstr ""
+
+#: src/modules/Devices/models/HidNode.vala:43
+msgid "USB receiver"
+msgstr ""
+
+#: src/modules/Devices/services/ControlNames.vala:13
+msgid "When the wheel is pressed. Scrolling does not change."
+msgstr ""
+
+#: src/modules/Devices/services/ControlNames.vala:14
+msgid "When turned with the thumb."
+msgstr ""
+
+#. MX Master 3S
+#: src/modules/Devices/services/ControlNames.vala:23
+msgid "Left button"
+msgstr ""
+
+#: src/modules/Devices/services/ControlNames.vala:24
+msgid "Right button"
+msgstr ""
+
+#: src/modules/Devices/services/ControlNames.vala:25
+msgid "Vertical wheel"
+msgstr ""
+
+#: src/modules/Devices/services/ControlNames.vala:26
+msgid "Back button"
+msgstr ""
+
+#: src/modules/Devices/services/ControlNames.vala:27
+msgid "Forward button"
+msgstr ""
+
+#: src/modules/Devices/services/ControlNames.vala:28
+msgid "Gesture button"
+msgstr ""
+
+#: src/modules/Devices/services/ControlNames.vala:29
+msgid "Wheel mode"
+msgstr ""
+
+#: src/modules/Devices/services/ControlNames.vala:30
+msgid "Virtual gesture button"
+msgstr ""
+
+#: src/modules/Devices/services/ControlNames.vala:31
+msgid "Horizontal wheel"
+msgstr ""
+
+#. MX Keys: cambio de host
+#: src/modules/Devices/services/ControlNames.vala:33
+msgid "Switch to computer 1"
+msgstr ""
+
+#: src/modules/Devices/services/ControlNames.vala:34
+msgid "Switch to computer 2"
+msgstr ""
+
+#: src/modules/Devices/services/ControlNames.vala:35
+msgid "Switch to computer 3"
+msgstr ""
+
+#. MX Keys: fila Fn (posiciones F1-F12 en el volcado del dispositivo)
+#: src/modules/Devices/services/ControlNames.vala:37
+msgid "Brightness down"
+msgstr ""
+
+#: src/modules/Devices/services/ControlNames.vala:38
+msgid "Brightness up"
+msgstr ""
+
+#: src/modules/Devices/services/ControlNames.vala:39
+msgid "Mission Control"
+msgstr ""
+
+#: src/modules/Devices/services/ControlNames.vala:40
+msgid "Dashboard / Launchpad"
+msgstr ""
+
+#: src/modules/Devices/services/ControlNames.vala:41
+msgid "Show desktop"
+msgstr ""
+
+#: src/modules/Devices/services/ControlNames.vala:42
+msgid "Backlight down"
+msgstr ""
+
+#: src/modules/Devices/services/ControlNames.vala:43
+msgid "Backlight up"
+msgstr ""
+
+#: src/modules/Devices/services/ControlNames.vala:44
+msgid "Previous"
+msgstr ""
+
+#: src/modules/Devices/services/ControlNames.vala:45
+#: src/modules/Remapping/models/ActionPreset.vala:44
+#: src/modules/Remapping/services/ActionLabels.vala:102
+msgid "Play/Pause"
+msgstr ""
+
+#: src/modules/Devices/services/ControlNames.vala:46
+msgid "Next"
+msgstr ""
+
+#: src/modules/Devices/services/ControlNames.vala:47
+#: src/modules/Remapping/models/ActionPreset.vala:43
+#: src/modules/Remapping/services/ActionLabels.vala:101
+msgid "Mute"
+msgstr ""
+
+#: src/modules/Devices/services/ControlNames.vala:48
+msgid "Volume −"
+msgstr ""
+
+#: src/modules/Devices/services/ControlNames.vala:49
+msgid "Volume +"
+msgstr ""
+
+#. MX Keys: teclas dedicadas
+#: src/modules/Devices/services/ControlNames.vala:51
+msgid "Calculator"
+msgstr ""
+
+#: src/modules/Devices/services/ControlNames.vala:52
+msgid "Screenshot"
+msgstr ""
+
+#: src/modules/Devices/services/ControlNames.vala:53
+msgid "Context menu"
+msgstr ""
+
+#: src/modules/Devices/services/ControlNames.vala:54
+msgid "Lock computer"
+msgstr ""
+
+#: src/modules/Devices/services/ControlNames.vala:55
+msgid "Left arrow"
+msgstr ""
+
+#: src/modules/Devices/services/ControlNames.vala:56
+msgid "Right arrow"
+msgstr ""
+
+#: src/modules/Devices/services/ControlNames.vala:57
+msgid "Fn Lock"
+msgstr ""
+
+#: src/modules/Devices/services/ControlNames.vala:58
+msgid "Fn key"
+msgstr ""
+
+#: src/modules/Devices/ui/DeviceHeader.vala:52
+#, c-format
+msgid "slot %d"
+msgstr ""
+
+#: src/modules/Devices/ui/DeviceHeader.vala:109
+msgid "Current"
+msgstr ""
+
+#: src/modules/Devices/ui/DeviceHeader.vala:124
+#, c-format
+msgid ""
+"%s\n"
+"Click to change the label"
+msgstr ""
+
+#: src/modules/Devices/ui/DeviceHeader.vala:148
+msgid "Empty"
+msgstr ""
+
+#: src/modules/Devices/ui/DeviceHeader.vala:159
+msgid "Unknown"
+msgstr ""
+
+#: src/modules/Devices/ui/SettingsPanel.vala:36
+msgid "Pointer"
+msgstr ""
+
+#: src/modules/Devices/ui/SettingsPanel.vala:40
+msgid "Main wheel"
+msgstr ""
+
+#: src/modules/Devices/ui/SettingsPanel.vala:47
+msgid "Keyboard settings"
+msgstr ""
+
+#: src/modules/Devices/ui/SettingsPanel.vala:53
+msgid "F1–F12 run their special function"
+msgstr ""
+
+#: src/modules/Devices/ui/SettingsPanel.vala:54
+msgid "Without holding the Fn key"
+msgstr ""
+
+#: src/modules/Devices/ui/SettingsPanel.vala:72
+msgid "Speed (DPI)"
+msgstr ""
+
+#: src/modules/Devices/ui/SettingsPanel.vala:73
+msgid "The higher it is, the further the pointer moves"
+msgstr ""
+
+#: src/modules/Devices/ui/SettingsPanel.vala:89
+msgid "Rotation"
+msgstr ""
+
+#. En el orden de WheelMode.
+#: src/modules/Devices/ui/SettingsPanel.vala:92
+msgid "Automatic"
+msgstr ""
+
+#: src/modules/Devices/ui/SettingsPanel.vala:92
+msgid "Always ratcheted"
+msgstr ""
+
+#: src/modules/Devices/ui/SettingsPanel.vala:92
+msgid "Always free"
+msgstr ""
+
+#: src/modules/Devices/ui/SettingsPanel.vala:98
+msgid "Free spin resistance"
+msgstr ""
+
+#: src/modules/Devices/ui/SettingsPanel.vala:99
+msgid "The higher it is, the faster you have to spin the wheel to release it"
+msgstr ""
+
+#: src/modules/Devices/ui/SettingsPanel.vala:120
+msgid "Reverse direction"
+msgstr ""
+
+#: src/modules/Devices/ui/SettingsPanel.vala:120
+msgid "The content follows your finger"
+msgstr ""
+
+#: src/modules/Devices/ui/SettingsPanel.vala:147
+msgid "Backlight"
+msgstr ""
+
+#: src/modules/Devices/ui/SettingsPanel.vala:155
+msgid "Backlight mode"
+msgstr ""
+
+#: src/modules/Devices/ui/SettingsPanel.vala:156
+msgid "On"
+msgstr ""
+
+#: src/modules/Devices/ui/SettingsPanel.vala:156
+msgid "Auto"
+msgstr ""
+
+#: src/modules/Devices/ui/SettingsPanel.vala:156
+msgid "Manual"
+msgstr ""
+
+#: src/modules/Devices/ui/SettingsPanel.vala:166
+msgid "Backlight level"
+msgstr ""
+
+#: src/modules/Devices/ui/SettingsPanel.vala:167
+msgid "Manual mode only"
+msgstr ""
+
+#: src/modules/Devices/ui/SettingsPanel.vala:189
+#: src/modules/Remapping/services/ActionLabels.vala:98
+msgid "Caps Lock"
+msgstr ""
+
+#: src/modules/Devices/ui/SettingsPanel.vala:189
+msgid "Num Lock"
+msgstr ""
+
+#: src/modules/Devices/ui/SettingsPanel.vala:189
+msgid "Scroll Lock"
+msgstr ""
+
+#: src/modules/Devices/ui/SettingsPanel.vala:197
+#, c-format
+msgid "Disable %s"
+msgstr ""
+
+#: src/modules/Devices/ui/SettingsPanel.vala:222
+msgid "Key layout for"
+msgstr ""
+
+#: src/modules/Remapping/controllers/ProfileController.vala:138
+#: src/modules/Remapping/services/ActionLabels.vala:13
+msgid "Default"
+msgstr ""
+
+#: src/modules/Remapping/controllers/ProfileController.vala:256
+msgid "It is the only general profile of the device"
+msgstr ""
+
+#: src/modules/Remapping/models/ActionPreset.vala:32
+msgid "Copy"
+msgstr ""
+
+#: src/modules/Remapping/models/ActionPreset.vala:33
+msgid "Paste"
+msgstr ""
+
+#: src/modules/Remapping/models/ActionPreset.vala:34
+msgid "Cut"
+msgstr ""
+
+#: src/modules/Remapping/models/ActionPreset.vala:35
+msgid "Undo"
+msgstr ""
+
+#: src/modules/Remapping/models/ActionPreset.vala:36
+msgid "Select all"
+msgstr ""
+
+#: src/modules/Remapping/models/ActionPreset.vala:37
+msgid "New tab"
+msgstr ""
+
+#: src/modules/Remapping/models/ActionPreset.vala:38
+msgid "Close tab"
+msgstr ""
+
+#: src/modules/Remapping/models/ActionPreset.vala:39
+msgid "Back"
+msgstr ""
+
+#: src/modules/Remapping/models/ActionPreset.vala:40
+msgid "Forward"
+msgstr ""
+
+#: src/modules/Remapping/models/ActionPreset.vala:41
+#: src/modules/Remapping/services/ActionLabels.vala:99
+msgid "Volume up"
+msgstr ""
+
+#: src/modules/Remapping/models/ActionPreset.vala:42
+#: src/modules/Remapping/services/ActionLabels.vala:100
+msgid "Volume down"
+msgstr ""
+
+#: src/modules/Remapping/models/ActionPreset.vala:45
+msgid "Lock screen"
+msgstr ""
+
+#: src/modules/Remapping/models/RotationPreset.vala:32
+msgid "Volume"
+msgstr ""
+
+#: src/modules/Remapping/models/RotationPreset.vala:35
+msgid "Switch tabs"
+msgstr ""
+
+#. Teclado numérico: + y - no dependen del idioma.
+#: src/modules/Remapping/models/RotationPreset.vala:39
+msgid "Zoom"
+msgstr ""
+
+#. Scroll
+#: src/modules/Remapping/services/ActionLabels.vala:28
+#: src/modules/Remapping/ui/ActionEditor.vala:118
+msgid "Scroll up"
+msgstr ""
+
+#: src/modules/Remapping/services/ActionLabels.vala:28
+#: src/modules/Remapping/ui/ActionEditor.vala:118
+msgid "Scroll down"
+msgstr ""
+
+#: src/modules/Remapping/services/ActionLabels.vala:30
+#, c-format
+msgid "Macro: %s"
+msgstr ""
+
+#: src/modules/Remapping/services/ActionLabels.vala:32
+#, c-format
+msgid "Command: %s"
+msgstr ""
+
+#: src/modules/Remapping/services/ActionLabels.vala:34
+#: src/modules/Remapping/ui/ActionEditor.vala:38
+msgid "Disabled"
+msgstr ""
+
+#: src/modules/Remapping/services/ActionLabels.vala:47
+#, c-format
+msgid "%s + gestures"
+msgstr ""
+
+#. Botón de ratón
+#: src/modules/Remapping/services/ActionLabels.vala:63
+#: src/modules/Remapping/ui/ActionEditor.vala:111
+msgid "Left click"
+msgstr ""
+
+#: src/modules/Remapping/services/ActionLabels.vala:64
+#: src/modules/Remapping/ui/ActionEditor.vala:111
+msgid "Right click"
+msgstr ""
+
+#: src/modules/Remapping/services/ActionLabels.vala:65
+#: src/modules/Remapping/ui/ActionEditor.vala:111
+msgid "Middle click"
+msgstr ""
+
+#: src/modules/Remapping/services/ActionLabels.vala:66
+#, c-format
+msgid "Button %d"
+msgstr ""
+
+#: src/modules/Remapping/services/ActionLabels.vala:83
+msgid "Right Ctrl"
+msgstr ""
+
+#: src/modules/Remapping/services/ActionLabels.vala:84
+msgid "Shift"
+msgstr ""
+
+#: src/modules/Remapping/services/ActionLabels.vala:85
+msgid "Right Shift"
+msgstr ""
+
+#: src/modules/Remapping/services/ActionLabels.vala:89
+msgid "Right Super"
+msgstr ""
+
+#: src/modules/Remapping/services/ActionLabels.vala:91
+msgid "Enter"
+msgstr ""
+
+#: src/modules/Remapping/services/ActionLabels.vala:92
+msgid "Space"
+msgstr ""
+
+#: src/modules/Remapping/services/ActionLabels.vala:93
+msgid "Backspace"
+msgstr ""
+
+#: src/modules/Remapping/services/ActionLabels.vala:94
+msgctxt "key"
+msgid "Delete"
+msgstr ""
+
+#: src/modules/Remapping/services/ActionLabels.vala:96
+msgid "Home"
+msgstr ""
+
+#: src/modules/Remapping/services/ActionLabels.vala:97
+msgid "End"
+msgstr ""
+
+#: src/modules/Remapping/services/ActionLabels.vala:103
+msgid "Next track"
+msgstr ""
+
+#: src/modules/Remapping/services/ActionLabels.vala:104
+msgid "Previous track"
+msgstr ""
+
+#: src/modules/Remapping/services/ActionLabels.vala:105
+msgid "Page Up"
+msgstr ""
+
+#: src/modules/Remapping/services/ActionLabels.vala:106
+msgid "Page Down"
+msgstr ""
+
+#: src/modules/Remapping/services/ActionLabels.vala:109
+#: src/modules/Remapping/ui/GestureEditor.vala:22
+msgid "Up"
+msgstr ""
+
+#: src/modules/Remapping/services/ActionLabels.vala:110
+#: src/modules/Remapping/ui/GestureEditor.vala:23
+msgid "Down"
+msgstr ""
+
+#: src/modules/Remapping/services/ActionLabels.vala:111
+#: src/modules/Remapping/ui/GestureEditor.vala:24
+msgid "Left"
+msgstr ""
+
+#: src/modules/Remapping/services/ActionLabels.vala:112
+#: src/modules/Remapping/ui/GestureEditor.vala:25
+msgid "Right"
+msgstr ""
+
+#: src/modules/Remapping/services/ActionLabels.vala:118
+#, c-format
+msgid "%s key"
+msgstr ""
+
+#: src/modules/Remapping/services/DaemonService.vala:21
+#, c-format
+msgid "systemctl --user restart %s failed"
+msgstr ""
+
+#: src/modules/Remapping/ui/ActionEditor.vala:38
+msgid "Key"
+msgstr ""
+
+#: src/modules/Remapping/ui/ActionEditor.vala:38
+msgid "Shortcut"
+msgstr ""
+
+#: src/modules/Remapping/ui/ActionEditor.vala:38
+msgid "Mouse button"
+msgstr ""
+
+#: src/modules/Remapping/ui/ActionEditor.vala:38
+msgid "Scroll"
+msgstr ""
+
+#: src/modules/Remapping/ui/ActionEditor.vala:38
+msgid "Macro"
+msgstr ""
+
+#: src/modules/Remapping/ui/ActionEditor.vala:38
+msgid "Command"
+msgstr ""
+
+#. Desactivado
+#: src/modules/Remapping/ui/ActionEditor.vala:76
+msgid "The control will do nothing when pressed."
+msgstr ""
+
+#. Tecla
+#: src/modules/Remapping/ui/ActionEditor.vala:84
+#: src/modules/Remapping/ui/ActionEditor.vala:369
+msgid "Capture key"
+msgstr ""
+
+#: src/modules/Remapping/ui/ActionEditor.vala:86
+#: src/modules/Remapping/ui/ActionEditor.vala:96
+#: src/modules/Remapping/ui/ActionEditor.vala:371
+#: src/modules/Remapping/ui/ActionEditor.vala:385
+msgid "Not captured"
+msgstr ""
+
+#. Combinación
+#: src/modules/Remapping/ui/ActionEditor.vala:94
+#: src/modules/Remapping/ui/ActionEditor.vala:374
+msgid "Capture shortcut"
+msgstr ""
+
+#: src/modules/Remapping/ui/ActionEditor.vala:98
+#: src/modules/Remapping/ui/ActionEditor.vala:129
+msgid "Clear"
+msgstr ""
+
+#: src/modules/Remapping/ui/ActionEditor.vala:111
+msgid "Side (back)"
+msgstr ""
+
+#: src/modules/Remapping/ui/ActionEditor.vala:111
+msgid "Extra (forward)"
+msgstr ""
+
+#. Macro
+#: src/modules/Remapping/ui/ActionEditor.vala:125
+#: src/modules/Remapping/ui/ActionEditor.vala:378
+msgid "Capture keystrokes…"
+msgstr ""
+
+#: src/modules/Remapping/ui/ActionEditor.vala:127
+msgid "No steps"
+msgstr ""
+
+#. Comando
+#: src/modules/Remapping/ui/ActionEditor.vala:142
+msgid "Command to run, e.g. xdg-open ."
+msgstr ""
+
+#: src/modules/Remapping/ui/ActionEditor.vala:369
+msgid "Waiting for a key…"
+msgstr ""
+
+#: src/modules/Remapping/ui/ActionEditor.vala:374
+msgid "Release the keys to finish…"
+msgstr ""
+
+#: src/modules/Remapping/ui/ActionEditor.vala:378
+msgid "Stop capturing"
+msgstr ""
+
+#: src/modules/Remapping/ui/ActionPanel.vala:55
+msgid "Select a control"
+msgstr ""
+
+#: src/modules/Remapping/ui/ActionPanel.vala:60
+msgid "Click the button you want to configure in the picture."
+msgstr ""
+
+#: src/modules/Remapping/ui/ActionPanel.vala:68
+msgid "Quick actions"
+msgstr ""
+
+#: src/modules/Remapping/ui/ActionPanel.vala:69
+msgid "Custom"
+msgstr ""
+
+#: src/modules/Remapping/ui/ActionPanel.vala:89
+#: src/modules/Remapping/ui/ActionPanel.vala:100
+#: src/modules/Remapping/ui/ActionPanel.vala:113
+#: src/modules/Remapping/ui/GestureEditor.vala:31
+msgid "Device default"
+msgstr ""
+
+#: src/modules/Remapping/ui/ActionPanel.vala:101
+msgid "The control does what it does out of the box."
+msgstr ""
+
+#: src/modules/Remapping/ui/ActionPanel.vala:133
+msgid "Gestures"
+msgstr ""
+
+#: src/modules/Remapping/ui/AppChooser.vala:17
+msgid "Profile applications"
+msgstr ""
+
+#: src/modules/Remapping/ui/AppChooser.vala:40
+msgid "Search applications"
+msgstr ""
+
+#: src/modules/Remapping/ui/AppChooser.vala:50
+msgid "No matching applications"
+msgstr ""
+
+#: src/modules/Remapping/ui/AppChooser.vala:104
+#, c-format
+msgid "Already used in the profile “%s”"
+msgstr ""
+
+#: src/modules/Remapping/ui/GestureEditor.vala:20
+msgid "No gesture"
+msgstr ""
+
+#: src/modules/Remapping/ui/GestureEditor.vala:21
+msgid "Moving in this direction acts as a normal click."
+msgstr ""
+
+#: src/modules/Remapping/ui/GestureEditor.vala:32
+msgid "Scrolls horizontally."
+msgstr ""
+
+#: src/modules/Remapping/ui/GestureEditor.vala:33
+msgid "Turn forward"
+msgstr ""
+
+#: src/modules/Remapping/ui/GestureEditor.vala:34
+msgid "Turn backward"
+msgstr ""
+
+#: src/modules/Remapping/ui/ProfileBar.vala:40
+msgid "Profile"
+msgstr ""
+
+#: src/modules/Remapping/ui/ProfileBar.vala:59
+msgid "Delete this profile"
+msgstr ""
+
+#: src/modules/Remapping/ui/ProfileBar.vala:82
+#, c-format
+msgid "Only in %s"
+msgstr ""
+
+#: src/modules/Remapping/ui/ProfileBar.vala:83
+#, c-format
+msgid ""
+"%s\n"
+"Click to change the applications"
+msgstr ""
+
+#: data/io.github.dprietob.mousa.desktop.in:2
+#: data/io.github.dprietob.mousa.metainfo.xml.in:5
+msgid "Mousa"
+msgstr ""
+
+#: data/io.github.dprietob.mousa.desktop.in:3
+msgid "Mouse and keyboard settings"
+msgstr ""
+
+#: data/io.github.dprietob.mousa.desktop.in:4
+#: data/io.github.dprietob.mousa.metainfo.xml.in:6
+msgid "Configure Logitech mice and keyboards"
+msgstr ""
+
+#: data/io.github.dprietob.mousa.desktop.in:10
+msgid "mouse;keyboard;logitech;buttons;gestures;dpi;"
+msgstr ""
+
+#: data/io.github.dprietob.mousa.metainfo.xml.in:12
+msgid "Daniel Prieto"
+msgstr ""
+
+#: data/io.github.dprietob.mousa.metainfo.xml.in:16
+msgid ""
+"Mousa configures the buttons, gestures and settings of your Logitech mouse "
+"and keyboard from a picture of the device."
+msgstr ""
+
+#: data/io.github.dprietob.mousa.metainfo.xml.in:17
+msgid "Features:"
+msgstr ""
+
+#: data/io.github.dprietob.mousa.metainfo.xml.in:19
+msgid "Assign keys, shortcuts, macros or commands to buttons and special keys."
+msgstr ""
+
+#: data/io.github.dprietob.mousa.metainfo.xml.in:20
+msgid "Mouse gestures and horizontal wheel actions."
+msgstr ""
+
+#: data/io.github.dprietob.mousa.metainfo.xml.in:21
+msgid "Pointer speed, wheel behavior and keyboard backlight."
+msgstr ""
+
+#: data/io.github.dprietob.mousa.metainfo.xml.in:22
+msgid ""
+"Several profiles per device, which can change with the application in use."
+msgstr ""
+
+#: data/io.github.dprietob.mousa.metainfo.xml.in:24
+msgid ""
+"Mousa is an independent project, not affiliated with or endorsed by Logitech."
+msgstr ""
+
+#: data/io.github.dprietob.mousa.metainfo.xml.in:38
+msgid "First development version."
+msgstr ""

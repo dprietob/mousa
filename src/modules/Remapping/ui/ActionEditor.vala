@@ -32,9 +32,12 @@ namespace Mousa.Remapping
         private uint16[] down_codes = {};
         private uint16[] pressed_sequence = {};
 
-        private const string[] TYPE_NAMES = {
-            "Desactivado", "Tecla", "Combinación", "Botón de ratón", "Scroll", "Macro", "Comando"
+        private static string[] action_names()
+        {
+            return {
+            _("Disabled"), _("Key"), _("Shortcut"), _("Mouse button"), _("Scroll"), _("Macro"), _("Command")
         };
+        }
 
         private const uint16[] MOUSE_BUTTONS = {
             (uint16) Linux.Input.BTN_LEFT, (uint16) Linux.Input.BTN_RIGHT,
@@ -49,7 +52,7 @@ namespace Mousa.Remapping
             this.focusable = true;
 
             string[] type_names = { default_label };
-            foreach (unowned string name in TYPE_NAMES) {
+            foreach (string name in action_names()) {
                 type_names += name;
             }
             this.type_dropdown = new Gtk.DropDown.from_strings(type_names);
@@ -70,7 +73,7 @@ namespace Mousa.Remapping
             this.stack.add_named(default_page, "default");
 
             // Desactivado
-            var none_label = new Gtk.Label("El control no hará nada al pulsarlo.");
+            var none_label = new Gtk.Label(_("The control will do nothing when pressed."));
             none_label.halign = Gtk.Align.START;
             none_label.add_css_class("dim-label");
             none_label.add_css_class("caption");
@@ -78,9 +81,9 @@ namespace Mousa.Remapping
 
             // Tecla
             var key_box = new Gtk.Box(Gtk.Orientation.VERTICAL, 4);
-            this.key_capture_btn = new Gtk.Button.with_label("Capturar tecla");
+            this.key_capture_btn = new Gtk.Button.with_label(_("Capture key"));
             this.key_capture_btn.clicked.connect(() => this.start_capture(CAPTURE_KEY));
-            this.key_label = new Gtk.Label("Sin capturar");
+            this.key_label = new Gtk.Label(_("Not captured"));
             this.key_label.halign = Gtk.Align.START;
             key_box.append(this.key_capture_btn);
             key_box.append(this.key_label);
@@ -88,11 +91,11 @@ namespace Mousa.Remapping
 
             // Combinación
             var combo_box = new Gtk.Box(Gtk.Orientation.VERTICAL, 4);
-            this.combo_capture_btn = new Gtk.Button.with_label("Capturar combinación");
+            this.combo_capture_btn = new Gtk.Button.with_label(_("Capture shortcut"));
             this.combo_capture_btn.clicked.connect(() => this.start_capture(CAPTURE_COMBO));
-            this.combo_label = new Gtk.Label("Sin capturar");
+            this.combo_label = new Gtk.Label(_("Not captured"));
             this.combo_label.halign = Gtk.Align.START;
-            var combo_clear = new Gtk.Button.with_label("Borrar");
+            var combo_clear = new Gtk.Button.with_label(_("Clear"));
             combo_clear.clicked.connect(() => {
                 this.captured_codes = {};
                 this.update_labels();
@@ -105,25 +108,25 @@ namespace Mousa.Remapping
 
             // Botón de ratón
             this.mouse_dropdown = new Gtk.DropDown.from_strings({
-                "Izquierdo", "Derecho", "Central", "Lateral (atrás)", "Extra (adelante)"
+                _("Left click"), _("Right click"), _("Middle click"), _("Side (back)"), _("Extra (forward)")
             });
             this.mouse_dropdown.selected = 3;
             this.mouse_dropdown.notify["selected"].connect(this.emit_changed);
             this.stack.add_named(this.mouse_dropdown, "mouse");
 
             // Scroll
-            this.scroll_dropdown = new Gtk.DropDown.from_strings({ "Hacia arriba", "Hacia abajo" });
+            this.scroll_dropdown = new Gtk.DropDown.from_strings({ _("Scroll up"), _("Scroll down") });
             this.scroll_dropdown.selected = 0;
             this.scroll_dropdown.notify["selected"].connect(this.emit_changed);
             this.stack.add_named(this.scroll_dropdown, "scroll");
 
             // Macro
             var macro_box = new Gtk.Box(Gtk.Orientation.VERTICAL, 4);
-            this.macro_capture_btn = new Gtk.Button.with_label("Capturar pulsaciones…");
+            this.macro_capture_btn = new Gtk.Button.with_label(_("Capture keystrokes…"));
             this.macro_capture_btn.clicked.connect(this.on_macro_capture_clicked);
-            this.macro_label = new Gtk.Label("Sin pasos");
+            this.macro_label = new Gtk.Label(_("No steps"));
             this.macro_label.halign = Gtk.Align.START;
-            var macro_clear = new Gtk.Button.with_label("Borrar");
+            var macro_clear = new Gtk.Button.with_label(_("Clear"));
             macro_clear.clicked.connect(() => {
                 this.captured_codes = {};
                 this.update_labels();
@@ -136,7 +139,7 @@ namespace Mousa.Remapping
 
             // Comando
             this.command_entry = new Gtk.Entry();
-            this.command_entry.placeholder_text = "Comando a ejecutar, p. ej. xdg-open .";
+            this.command_entry.placeholder_text = _("Command to run, e.g. xdg-open .");
             this.command_entry.changed.connect(this.emit_changed);
             this.stack.add_named(this.command_entry, "command");
 
@@ -363,23 +366,23 @@ namespace Mousa.Remapping
         private void update_labels()
         {
             this.key_capture_btn.label = this.capturing == CAPTURE_KEY
-                ? "Esperando una tecla…" : "Capturar tecla";
+                ? _("Waiting for a key…") : _("Capture key");
             this.key_label.label = this.captured_codes.length > 0
-                ? ActionLabels.key_label(this.captured_codes[0]) : "Sin capturar";
+                ? ActionLabels.key_label(this.captured_codes[0]) : _("Not captured");
 
             this.combo_capture_btn.label = this.capturing == CAPTURE_COMBO
-                ? "Suelta las teclas para terminar…" : "Capturar combinación";
+                ? _("Release the keys to finish…") : _("Capture shortcut");
             this.combo_label.label = this.codes_text(this.captured_codes, "+");
 
             this.macro_capture_btn.label = this.capturing == CAPTURE_MACRO
-                ? "Detener captura" : "Capturar pulsaciones…";
+                ? _("Stop capturing") : _("Capture keystrokes…");
             this.macro_label.label = this.codes_text(this.captured_codes, ", ");
         }
 
         private string codes_text(uint16[] codes, string separator)
         {
             if (codes.length == 0) {
-                return "Sin capturar";
+                return _("Not captured");
             }
             string text = "";
             bool first = true;

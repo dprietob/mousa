@@ -128,7 +128,7 @@ namespace Mousa.Remapping
                 link.failures = 1;
                 link.due = get_monotonic_time() + RETRY_US;
             } else if (link.remapper.profile_name() != previous) {
-                message("%s: perfil «%s»", link.device_id, link.remapper.profile_name());
+                message("%s: profile “%s”", link.device_id, link.remapper.profile_name());
             }
         }
 
@@ -146,7 +146,7 @@ namespace Mousa.Remapping
                     return;
                 }
                 if (!receiver.enable_connection_notifications()) {
-                    warning("%s: el receptor no activa los avisos de conexión", this.transport.describe);
+                    warning("%s: the receiver does not enable connection notifications", this.transport.describe);
                 }
             }
             int poll_ms = this.profile.app_profiles.length > 0 ? APP_POLL_MS : POLL_MS;
@@ -169,7 +169,7 @@ namespace Mousa.Remapping
                 }
                 if (this.transport.closed) {
                     link.remapper.release_all();
-                    message("%s: desconectado", link.device_id);
+                    message("%s: disconnected", link.device_id);
                 } else {
                     link.remapper.restore();
                 }
@@ -196,14 +196,14 @@ namespace Mousa.Remapping
                 if (remapper.apply(this.current_app())) {
                     link.remapper = remapper;
                     link.failures = 0;
-                    message("%s: perfil «%s» aplicado (%d controles)",
+                    message("%s: profile “%s” applied (%d controls)",
                         link.device_id, remapper.profile_name(), remapper.applied_count());
                     return;
                 }
                 remapper.restore(); // que no quede a medias
             }
             if (link.failures == 0) {
-                message("%s: no responde; se configurará cuando vuelva", link.device_id);
+                message("%s: not responding; it will be configured when it is back", link.device_id);
             }
             int64 delay = RETRY_US << int.min(link.failures, 5);
             link.failures++;

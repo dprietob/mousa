@@ -40,7 +40,7 @@ public class HidNode : Object {
 		switch (this.is_receiver() ? this.pid : 0) {
 		case 0xC548: return "Logi Bolt";
 		case 0xC52B: return "Unifying";
-		case 0xC533: return "Receptor USB";
+		case 0xC533: return _("USB receiver");
 		default: return this.transport;
 		}
 	}

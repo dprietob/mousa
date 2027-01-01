@@ -49,7 +49,7 @@ namespace Mousa.Devices
             box.append(name);
             string[] origin = { info.node_path };
             if (info.slot > 0) {
-                origin += "slot %d".printf(info.slot);
+                origin += _("slot %d").printf(info.slot);
             }
             if (info.dpi > 0) {
                 origin += "%d DPI".printf(info.dpi);
@@ -106,7 +106,7 @@ namespace Mousa.Devices
                     var details = new Gtk.Box(Gtk.Orientation.HORIZONTAL, 10);
                     details.append(make_label(host.bus_name(), "caption"));
                     if (host.current) {
-                        var current = make_label("Actual", "accent");
+                        var current = make_label(_("Current"), "accent");
                         current.add_css_class("caption");
                         details.append(current);
                     }
@@ -121,7 +121,7 @@ namespace Mousa.Devices
                         ? title : "%s (%s)".printf(title, host.name);
                     var button = new Gtk.Button();
                     button.child = card;
-                    button.tooltip_text = "%s\nPulsa para cambiar la etiqueta".printf(tooltip);
+                    button.tooltip_text = _("%s\nClick to change the label").printf(tooltip);
                     button.clicked.connect(() => this.host_label_requested(target));
                     button.add_css_class("card");
                     button.add_css_class("host-card");
@@ -145,7 +145,7 @@ namespace Mousa.Devices
         private static string host_title(HostInfo host, string label)
         {
             if (!host.paired) {
-                return "Libre";
+                return _("Empty");
             }
             if (host.current) {
                 return Environment.get_os_info(OsInfoKey.NAME) ?? "Linux";
@@ -156,7 +156,7 @@ namespace Mousa.Devices
             if (host.os_name() != "") {
                 return host.os_name();
             }
-            return host.name != "" ? host.name : "Desconocido";
+            return host.name != "" ? host.name : _("Unknown");
         }
     }
 }

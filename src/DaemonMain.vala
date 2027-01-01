@@ -32,16 +32,16 @@ int main(string[] args)
     try {
         profile = RemapProfile.load_from_file(config_path);
     } catch (Error e) {
-        stderr.printf("No se pudo cargar %s: %s\n", config_path, e.message);
+        stderr.printf("Could not load %s: %s\n", config_path, e.message);
         return 2;
     }
-    stdout.printf("Perfil cargado: %d mapeos desde %s\n", profile.mappings.length, config_path);
+    stdout.printf("Profile loaded: %d mappings from %s\n", profile.mappings.length, config_path);
     foreach (var mapping in profile.mappings) {
         stdout.printf("  %s\n", mapping.to_string());
     }
 
     if (profile.device_ids().length == 0) {
-        stdout.printf("El perfil no configura ningún dispositivo; nada que hacer.\n");
+        stdout.printf("The profile does not configure any device; nothing to do.\n");
         return 0;
     }
 
@@ -57,7 +57,7 @@ int main(string[] args)
     try {
         controller.start();
     } catch (Error e) {
-        stderr.printf("El daemon no pudo arrancar: %s\n", e.message);
+        stderr.printf("The daemon could not start: %s\n", e.message);
         injector.destroy();
         return 1;
     }
@@ -83,6 +83,6 @@ int main(string[] args)
 
     controller.stop();
     injector.destroy();
-    stdout.printf("Daemon detenido; desvíos restaurados.\n");
+    stdout.printf("Daemon stopped; controls restored.\n");
     return 0;
 }

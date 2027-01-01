@@ -21,6 +21,9 @@ namespace Mousa.Devices
 
         public int battery { get; set; default = -1; }
         public int dpi { get; set; default = -1; }
+        public DpiRange? dpi_range { get; set; default = null; }
+        public WheelInfo? wheel { get; set; default = null; }
+        public int wheel_inverted { get; set; default = -1; }
         public HostInfo[] hosts = {};
         public ControlInfo[] controls = {};
 
@@ -34,7 +37,7 @@ namespace Mousa.Devices
 
         public string battery_text()
         {
-            return this.battery < 0 ? "Batería desconocida" : "%d%%".printf(this.battery);
+            return this.battery < 0 ? _("Unknown battery") : "%d%%".printf(this.battery);
         }
 
         // Clase CSS del nivel de batería (ver data/style.css).

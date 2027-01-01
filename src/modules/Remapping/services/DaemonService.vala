@@ -18,7 +18,7 @@ namespace Mousa.Remapping
             // Tras varios fallos seguidos systemd rechaza «restart» a secas.
             yield systemctl("reset-failed");
             if (!(yield systemctl("restart"))) {
-                throw new IOError.FAILED("systemctl --user restart %s ha fallado", UNIT);
+                throw new IOError.FAILED(_("systemctl --user restart %s failed"), UNIT);
             }
             return true;
         }

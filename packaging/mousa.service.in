@@ -6,6 +6,8 @@ After=bluetooth.target
 Type=simple
 ExecStart=@bindir@/mousa-daemon --config %h/.config/mousa/mappings.json
 Restart=on-failure
+# Al iniciar sesión los permisos pueden tardar un instante en aplicarse.
+RestartSec=3
 
 [Install]
 WantedBy=default.target

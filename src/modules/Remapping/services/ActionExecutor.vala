@@ -43,7 +43,7 @@ namespace Mousa.Remapping
                 try {
                     Process.spawn_command_line_async(action.command);
                 } catch (Error e) {
-                    warning("No se pudo lanzar «%s»: %s", action.command, e.message);
+                    warning("Could not run “%s”: %s", action.command, e.message);
                 }
                 break;
             case RemapActionKind.NONE:

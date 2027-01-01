@@ -1,6 +1,6 @@
 {
   "uuid": "mousa@io.github.dprietob.mousa",
   "name": "Mousa",
-  "description": "Indica a Mousa qué aplicación está en primer plano, para cambiar de perfil. Solo comunica su identificador: ni títulos ni contenido.",
+  "description": "Tells Mousa which application is in the foreground, to switch profiles. It only shares its identifier: no titles or contents.",
   "shell-version": ["51"]
 }

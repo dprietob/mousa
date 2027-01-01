@@ -14,7 +14,7 @@ namespace Mousa.Remapping
         // taken: aplicación -> perfil del mismo dispositivo que ya la usa.
         public AppChooser(string[] current, HashTable<string, string> taken)
         {
-            Object(title: "Aplicaciones del perfil", content_width: 460, content_height: 600);
+            Object(title: _("Profile applications"), content_width: 460, content_height: 600);
             foreach (string id in current) {
                 this.selected.add(id);
             }
@@ -22,10 +22,10 @@ namespace Mousa.Remapping
             var header = new Adw.HeaderBar();
             header.show_start_title_buttons = false;
             header.show_end_title_buttons = false;
-            var cancel = new Gtk.Button.with_label("Cancelar");
+            var cancel = new Gtk.Button.with_label(_("Cancel"));
             cancel.clicked.connect(() => this.close());
             header.pack_start(cancel);
-            this.apply_button = new Gtk.Button.with_label("Aplicar");
+            this.apply_button = new Gtk.Button.with_label(_("Apply"));
             this.apply_button.add_css_class("suggested-action");
             this.apply_button.sensitive = current.length > 0;
             this.apply_button.clicked.connect(() => {
@@ -37,7 +37,7 @@ namespace Mousa.Remapping
             header.pack_end(this.apply_button);
 
             this.search = new Gtk.SearchEntry();
-            this.search.placeholder_text = "Buscar aplicación";
+            this.search.placeholder_text = _("Search applications");
             this.search.margin_start = this.search.margin_end = 12;
             this.search.margin_bottom = 12;
 
@@ -47,7 +47,7 @@ namespace Mousa.Remapping
             list.valign = Gtk.Align.START;
             list.margin_start = list.margin_end = 12;
             list.margin_top = list.margin_bottom = 12;
-            list.set_placeholder(new Gtk.Label("Ninguna aplicación coincide"));
+            list.set_placeholder(new Gtk.Label(_("No matching applications")));
 
             var known = new GenericSet<string>(str_hash, str_equal);
             foreach (AppInfo app in AppNames.installed()) {
@@ -101,7 +101,7 @@ namespace Mousa.Remapping
             row.add_suffix(check);
             row.activatable_widget = check;
             if (owner != null) {
-                row.subtitle = "Ya se usa en el perfil «%s»".printf(owner);
+                row.subtitle = _("Already used in the profile “%s”").printf(owner);
                 row.sensitive = false;
             }
             return row;

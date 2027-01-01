@@ -44,7 +44,7 @@ public class Hidpp20Client : Object {
 		}
 
 		if (!this.transport.write_frame(frame)) {
-			this.last_error = "fallo al escribir en " + this.transport.describe;
+			this.last_error = "could not write to " + this.transport.describe;
 			return null;
 		}
 
@@ -52,11 +52,11 @@ public class Hidpp20Client : Object {
 		while (true) {
 			int64 remain_us = deadline - GLib.get_monotonic_time();
 			if (this.transport.closed) {
-				this.last_error = "dispositivo desconectado";
+				this.last_error = "device disconnected";
 				return null;
 			}
 			if (remain_us <= 0) {
-				this.last_error = "timeout esperando respuesta (dev 0x%02X)".printf(this.devnumber);
+				this.last_error = "timed out waiting for a reply (dev 0x%02X)".printf(this.devnumber);
 				return null;
 			}
 			uint8[]? f = this.transport.read_frame((int) (remain_us / 1000));
@@ -77,13 +77,13 @@ public class Hidpp20Client : Object {
 			// Trama de error HID++ 2.0: [0xFF, feat, func|sw, código, ...]
 			if (p.length >= 4 && p[0] == 0xFF && p[1] == exp0 && p[2] == exp1) {
 				this.last_error_code = p[3];
-				this.last_error = "error HID++ 0x%02X en la petición".printf(p[3]);
+				this.last_error = "HID++ error 0x%02X in the request".printf(p[3]);
 				return null;
 			}
 			// Trama de error HID++ 1.0: [0x8F, feat, func|sw, código, ...]
 			if (p.length >= 4 && p[0] == 0x8F && p[1] == exp0 && p[2] == exp1) {
 				this.last_error_code = p[3];
-				this.last_error = "error HID++ 1.0 0x%02X en la petición".printf(p[3]);
+				this.last_error = "HID++ 1.0 error 0x%02X in the request".printf(p[3]);
 				return null;
 			}
 			if (p.length >= 2 && p[0] == exp0 && p[1] == exp1) {
@@ -155,12 +155,12 @@ public class Hidpp20Client : Object {
 		FeatureEntry[] entries = {};
 		int fs = this.feature_index(0x0001);
 		if (fs < 0) {
-			this.last_error = "el dispositivo no expone FEATURE_SET: " + this.last_error;
+			this.last_error = "the device does not expose FEATURE_SET: " + this.last_error;
 			return entries;
 		}
 		uint8[]? count_reply = this.request((uint8) fs, 0x00, {});
 		if (count_reply == null || count_reply.length < 1) {
-			this.last_error = "FEATURE_SET.GetCount falló: " + this.last_error;
+			this.last_error = "FEATURE_SET.GetCount failed: " + this.last_error;
 			return entries;
 		}
 		int total = count_reply[0] + 1; // GetCount excluye ROOT del conteo
@@ -684,6 +684,117 @@ public class Hidpp20Client : Object {
 		}
 		int dpi = (r[1] << 8) | r[2];
 		return dpi != 0 ? dpi : (r[3] << 8) | r[4];
+	}
+
+	// Función 3: [sensor, dpi(2)].
+	public bool set_dpi(int dpi) {
+		int feat_idx = this.feature_index(0x2201);
+		return feat_idx >= 0 && this.request((uint8) feat_idx, 0x03,
+			{ 0, (uint8) (dpi >> 8), (uint8) (dpi & 0xFF) }) != null;
+	}
+
+	// Función 1: [sensor, lista de valores(2) terminada en 0]. Un valor con
+	// los tres bits altos a 1 es el paso entre el anterior y el siguiente;
+	// sin él son valores sueltos y se toma la menor distancia entre ellos.
+	public DpiRange? get_dpi_range() {
+		int feat_idx = this.feature_index(0x2201);
+		if (feat_idx < 0) {
+			return null;
+		}
+		uint8[]? r = this.request((uint8) feat_idx, 0x01, { 0 });
+		if (r == null) {
+			return null;
+		}
+		var range = new DpiRange();
+		int previous = 0;
+		for (int i = 1; i + 1 < r.length; i += 2) {
+			int value = (r[i] << 8) | r[i + 1];
+			if (value == 0) {
+				break;
+			}
+			if ((value >> 13) == 7) {
+				range.step = value & 0x1FFF;
+				continue;
+			}
+			if (previous == 0) {
+				range.min = value;
+			} else if (range.step == 0 || value - previous < range.step) {
+				range.step = value - previous;
+			}
+			range.max = value;
+			previous = value;
+		}
+		return range.max > range.min && range.step > 0 ? range : null;
+	}
+
+	// SMARTSHIFT: [modo (1 = libre, 2 = por pasos), umbral]. La 0x2110 lee
+	// con la función 0 y escribe con la 1; la 0x2111, con la 1 y la 2.
+	private int smart_shift_index(out uint8 read_function) {
+		read_function = 0;
+		int feat_idx = this.feature_index(0x2110);
+		if (feat_idx < 0) {
+			read_function = 1;
+			feat_idx = this.feature_index(0x2111);
+		}
+		return feat_idx;
+	}
+
+	public WheelInfo? get_wheel() {
+		uint8 read_function;
+		int feat_idx = this.smart_shift_index(out read_function);
+		if (feat_idx < 0) {
+			return null;
+		}
+		uint8[]? r = this.request((uint8) feat_idx, read_function, {});
+		if (r == null || r.length < 2) {
+			return null;
+		}
+		var info = new WheelInfo();
+		info.threshold = r[1];
+		info.mode = r[0] == 1 ? WheelMode.FREE
+			: r[1] > WheelInfo.MAX_THRESHOLD ? WheelMode.RATCHET : WheelMode.AUTO;
+		return info;
+	}
+
+	// threshold solo se usa en modo AUTO. 0 = no cambiar ese campo.
+	public bool set_wheel(WheelMode mode, int threshold) {
+		uint8 read_function;
+		int feat_idx = this.smart_shift_index(out read_function);
+		if (feat_idx < 0) {
+			return false;
+		}
+		uint8 limit = 0;
+		if (mode == WheelMode.RATCHET) {
+			limit = 0xFF;
+		} else if (mode == WheelMode.AUTO) {
+			limit = (uint8) threshold.clamp(1, WheelInfo.MAX_THRESHOLD);
+		}
+		return this.request((uint8) feat_idx, read_function + 1,
+			{ mode == WheelMode.FREE ? 1 : 2, limit, 0 }) != null;
+	}
+
+	// HIRES_WHEEL (0x2121): función 1 lee y función 2 escribe el modo; el
+	// bit 2 invierte el sentido. -1 si no la tiene.
+	public int get_wheel_inverted() {
+		int feat_idx = this.feature_index(0x2121);
+		if (feat_idx < 0) {
+			return -1;
+		}
+		uint8[]? r = this.request((uint8) feat_idx, 0x01, {});
+		return r != null && r.length >= 1 ? (r[0] >> 2) & 1 : -1;
+	}
+
+	public bool set_wheel_inverted(bool inverted) {
+		int feat_idx = this.feature_index(0x2121);
+		if (feat_idx < 0) {
+			return false;
+		}
+		uint8[]? r = this.request((uint8) feat_idx, 0x01, {});
+		if (r == null || r.length < 1) {
+			return false;
+		}
+		uint8 mode = (uint8) (inverted ? r[0] | 0x04 : r[0] & ~0x04);
+		return this.request((uint8) feat_idx, 0x02, { mode }) != null;
 	}
 
 	// HOSTS_INFO (0x1815): función 0 [capacidades(2), nº hosts, actual],

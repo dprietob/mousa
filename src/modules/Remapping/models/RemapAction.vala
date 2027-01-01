@@ -85,15 +85,15 @@ namespace Mousa.Remapping
             case RemapActionKind.KEY:
                 return "key 0x%03X".printf(this.key_code);
             case RemapActionKind.COMBO:
-                return "combo %d teclas".printf(this.combo_codes.length);
+                return "combo %d keys".printf(this.combo_codes.length);
             case RemapActionKind.MOUSE_BUTTON:
                 return "mouse_button 0x%03X".printf(this.mouse_button);
             case RemapActionKind.SCROLL:
                 return "scroll %+d".printf(this.scroll_delta);
             case RemapActionKind.MACRO:
-                return "macro %d pasos".printf(this.macro_codes.length);
+                return "macro %d steps".printf(this.macro_codes.length);
             case RemapActionKind.COMMAND:
-                return "command «%s»".printf(this.command);
+                return "command “%s”".printf(this.command);
             default:
                 return "none";
             }

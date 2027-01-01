@@ -44,13 +44,13 @@ namespace Mousa.Devices
                     try {
                         this.definitions += read_definition(folder);
                     } catch (Error e) {
-                        warning("Definición %s no válida: %s", folder.get_uri(), e.message);
+                        warning("Invalid definition %s: %s", folder.get_uri(), e.message);
                     }
                 }
             } catch (IOError.NOT_FOUND e) {
                 // El usuario no ha añadido definiciones propias.
             } catch (Error e) {
-                warning("No se pudo leer %s: %s", root.get_uri(), e.message);
+                warning("Could not read %s: %s", root.get_uri(), e.message);
             }
         }
 
@@ -60,12 +60,12 @@ namespace Mousa.Devices
             parser.load_from_stream(folder.get_child("device.json").read());
             Json.Node? root = parser.get_root();
             if (root == null || root.get_node_type() != Json.NodeType.OBJECT) {
-                throw new IOError.INVALID_DATA("device.json debe ser un objeto JSON");
+                throw new IOError.INVALID_DATA("device.json must be a JSON object");
             }
             var obj = root.get_object();
             foreach (string member in new string[] { "models", "image", "width", "height", "zones" }) {
                 if (!obj.has_member(member)) {
-                    throw new IOError.INVALID_DATA("falta «%s»".printf(member));
+                    throw new IOError.INVALID_DATA("missing “%s”".printf(member));
                 }
             }
 
@@ -74,7 +74,7 @@ namespace Mousa.Devices
             definition.width = obj.get_double_member("width");
             definition.height = obj.get_double_member("height");
             if (definition.width <= 0 || definition.height <= 0) {
-                throw new IOError.INVALID_DATA("width y height deben ser positivos");
+                throw new IOError.INVALID_DATA("width and height must be positive");
             }
             // Sin "canvas" el área es la propia imagen.
             definition.canvas_width = definition.width;
@@ -86,7 +86,7 @@ namespace Mousa.Devices
                 definition.canvas_width = canvas.get_double_member("w");
                 definition.canvas_height = canvas.get_double_member("h");
                 if (definition.canvas_width <= 0 || definition.canvas_height <= 0) {
-                    throw new IOError.INVALID_DATA("canvas debe tener un tamaño positivo");
+                    throw new IOError.INVALID_DATA("canvas must have a positive size");
                 }
             }
             uint16[] models = {};

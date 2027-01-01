@@ -36,9 +36,15 @@ namespace Mousa
         private Gtk.Label? focus_note = null;
         private Adw.Clamp? action_clamp = null;
 
-        public Window(Gtk.Application app)
+        public Window(Gtk.Application app, Settings settings)
         {
-            Object(application: app, title: "Mousa", default_width: 1440, default_height: 880);
+            Object(application: app, title: "Mousa");
+            settings.bind("window-width", this, "default-width", SettingsBindFlags.DEFAULT);
+            settings.bind("window-height", this, "default-height", SettingsBindFlags.DEFAULT);
+            settings.bind("window-maximized", this, "maximized", SettingsBindFlags.DEFAULT);
+            var save_action = new SimpleAction("save", null);
+            save_action.activate.connect(() => this.on_save());
+            this.add_action(save_action);
             string config_path = Path.build_filename(
                 Environment.get_home_dir(), ".config", "mousa", "mappings.json");
             this.profiles = new ProfileController(config_path);
@@ -56,14 +62,15 @@ namespace Mousa
         private void build_ui()
         {
             var header = new Adw.HeaderBar();
-            header.title_widget = new Adw.WindowTitle("Mousa", "Configuración de dispositivos Logitech");
+            header.title_widget = new Adw.WindowTitle("Mousa", _("Settings for Logitech devices"));
             this.refresh_button = new Gtk.Button.from_icon_name("view-refresh-symbolic");
-            this.refresh_button.tooltip_text = "Volver a buscar dispositivos";
+            this.refresh_button.tooltip_text = _("Search for devices again");
             this.refresh_button.clicked.connect(this.reload);
             header.pack_start(this.refresh_button);
-            var save_button = new Gtk.Button.with_label("Guardar");
+            var save_button = new Gtk.Button.with_label(_("Save"));
             save_button.add_css_class("suggested-action");
-            save_button.clicked.connect(this.on_save);
+            save_button.action_name = "win.save";
+            header.pack_end(make_menu_button());
             header.pack_end(save_button);
 
             this.device_list = new Gtk.ListBox();
@@ -77,7 +84,7 @@ namespace Mousa
             this.page = new Adw.BreakpointBin();
             this.page.width_request = 480;
             this.page.height_request = 360;
-            this.show_status("Buscando dispositivos…", null);
+            this.show_status(_("Searching for devices…"), null);
 
             var paned = new Gtk.Paned(Gtk.Orientation.HORIZONTAL);
             paned.start_child = sidebar;
@@ -94,6 +101,25 @@ namespace Mousa
             view.add_top_bar(header);
             view.content = this.toast_overlay;
             this.content = view;
+        }
+
+        private static Gtk.MenuButton make_menu_button()
+        {
+            var scheme = new Menu();
+            scheme.append(_("System"), "app.color-scheme::system");
+            scheme.append(_("Light"), "app.color-scheme::light");
+            scheme.append(_("Dark"), "app.color-scheme::dark");
+            var about = new Menu();
+            about.append(_("About Mousa"), "app.about");
+            var menu = new Menu();
+            menu.append_section(_("Theme"), scheme);
+            menu.append_section(null, about);
+            var button = new Gtk.MenuButton();
+            button.icon_name = "open-menu-symbolic";
+            button.tooltip_text = _("Main menu");
+            button.menu_model = menu;
+            button.primary = true;
+            return button;
         }
 
         private void show_status(string title, string? description)
@@ -139,8 +165,8 @@ namespace Mousa
             if (selected != null) {
                 this.device_list.select_row(selected);
             } else {
-                this.show_status("No se ha encontrado ningún dispositivo",
-                    "Comprueba que está encendido y conectado a este equipo.");
+                this.show_status(_("No devices found"),
+                    _("Check that it is turned on and connected to this computer."));
             }
         }
 
@@ -191,8 +217,7 @@ namespace Mousa
             this.profile_bar.apps_requested.connect(() => this.edit_apps(info.device_id));
             this.profile_bar.halign = Gtk.Align.END;
             box.append(this.profile_bar);
-            this.focus_note = new Gtk.Label("Este perfil aún no se aplicará solo: falta activar la "
-                + "extensión «Mousa» de GNOME, que indica qué aplicación estás usando.");
+            this.focus_note = new Gtk.Label(_("This profile will not be applied automatically yet: enable the “Mousa” GNOME extension, which tells which application you are using."));
             this.focus_note.wrap = true;
             this.focus_note.xalign = 1;
             this.focus_note.add_css_class("warning");
@@ -202,13 +227,21 @@ namespace Mousa
 
             Gtk.Box split;
             Gtk.Box lower;
+            SettingsPanel? settings_row = null;
             this.build_controls(info, out split, out lower);
             box.append(split);
             box.append(lower);
             // Los ajustes son del perfil general: no cambian con la aplicación.
             if (SettingsPanel.has_settings(info)
                 && this.profiles.active_apps(info.device_id).length == 0) {
-                lower.append(new SettingsPanel(info, this.profiles));
+                var settings = new SettingsPanel(info, this.profiles);
+                lower.append(settings);
+                // Con toda la fila para ellos, los grupos van en columnas.
+                if (settings.get_prev_sibling() == null) {
+                    settings.orientation = Gtk.Orientation.HORIZONTAL;
+                    settings.homogeneous = true;
+                    settings_row = settings;
+                }
             }
             lower.visible = lower.get_first_child() != null;
 
@@ -222,6 +255,10 @@ namespace Mousa
             this.breakpoint.add_setter(split, "orientation", Gtk.Orientation.VERTICAL);
             this.breakpoint.add_setter(lower, "orientation", Gtk.Orientation.VERTICAL);
             this.breakpoint.add_setter(lower, "homogeneous", false);
+            if (settings_row != null) {
+                this.breakpoint.add_setter(settings_row, "orientation", Gtk.Orientation.VERTICAL);
+                this.breakpoint.add_setter(settings_row, "homogeneous", false);
+            }
             this.breakpoint.add_setter(this.action_clamp, "maximum-size", int.MAX);
             // Apilados, el scroll es el de la página: nada encoge ni tiene
             // scroll propio.
@@ -285,7 +322,7 @@ namespace Mousa
             this.grid.visible = others.length > 0;
             left.append(this.grid);
             if (fixed_names.length > 0) {
-                var note = new Gtk.Label("El dispositivo no permite reasignar: %s."
+                var note = new Gtk.Label(_("The device does not allow reassigning: %s.")
                     .printf(string.joinv(", ", fixed_names)));
                 note.wrap = true;
                 note.xalign = 0;
@@ -365,14 +402,14 @@ namespace Mousa
         {
             var entry = new Gtk.Entry();
             entry.text = this.host_labels.get_label(info.device_id, host.index);
-            entry.placeholder_text = "Por ejemplo, Windows 11";
+            entry.placeholder_text = _("For example, Windows 11");
             entry.activates_default = true;
-            var dialog = new Adw.AlertDialog("Etiqueta del equipo %d".printf(host.index + 1),
-                "El dispositivo lo conoce como «%s». Déjala vacía para usar lo que comunique."
+            var dialog = new Adw.AlertDialog(_("Label for computer %d").printf(host.index + 1),
+                _("The device knows it as “%s”. Leave it empty to use what the device reports.")
                     .printf(host.name));
             dialog.extra_child = entry;
-            dialog.add_response("cancel", "Cancelar");
-            dialog.add_response("apply", "Aplicar");
+            dialog.add_response("cancel", _("Cancel"));
+            dialog.add_response("apply", _("Apply"));
             dialog.set_response_appearance("apply", Adw.ResponseAppearance.SUGGESTED);
             dialog.default_response = "apply";
             dialog.close_response = "cancel";
@@ -382,7 +419,7 @@ namespace Mousa
             try {
                 this.host_labels.set_label(info.device_id, host.index, entry.text.strip());
             } catch (Error e) {
-                this.toast("No se pudo guardar la etiqueta: %s".printf(e.message));
+                this.toast(_("Could not save the label: %s").printf(e.message));
             }
             if (this.current_device == info) {
                 this.show_device(info);
@@ -396,22 +433,22 @@ namespace Mousa
             try {
                 this.profiles.save();
             } catch (Error e) {
-                this.toast("Error al guardar: %s".printf(e.message));
+                this.toast(_("Could not save: %s").printf(e.message));
                 return;
             }
-            this.apply_to_daemon.begin("Guardado");
+            this.apply_to_daemon.begin(_("Saved"));
         }
 
         private async void apply_to_daemon(string done)
         {
             try {
                 if (yield DaemonService.restart_if_used()) {
-                    this.toast("%s y aplicado".printf(done));
+                    this.toast(_("%s and applied").printf(done));
                 } else {
-                    this.toast("%s. El servicio mousa no está activado: aún no se aplica".printf(done));
+                    this.toast(_("%s. The mousa service is not enabled: not applied yet").printf(done));
                 }
             } catch (Error e) {
-                this.toast("%s, pero no se pudo aplicar: %s".printf(done, e.message));
+                this.toast(_("%s, but it could not be applied: %s").printf(done, e.message));
             }
         }
 
@@ -429,11 +466,11 @@ namespace Mousa
                     // Abrir un perfil de aplicaciones no cambia nada en uso.
                     if (this.profiles.applied_json() != before) {
                         this.apply_to_daemon.begin(
-                            "Perfil «%s» cargado".printf(this.profiles.active_name(info.device_id)));
+                            _("Profile “%s” loaded").printf(this.profiles.active_name(info.device_id)));
                     }
                 }
             } catch (Error e) {
-                this.toast("No se pudo cambiar el perfil: %s".printf(e.message));
+                this.toast(_("Could not change the profile: %s").printf(e.message));
             }
             // También al cancelar: el selector debe volver al perfil activo.
             if (this.current_device == info) {
@@ -447,11 +484,11 @@ namespace Mousa
             if (!this.profiles.is_dirty(device_id)) {
                 return true;
             }
-            var dialog = new Adw.AlertDialog("¿Guardar los cambios?",
-                "El perfil «%s» tiene cambios sin guardar.".printf(this.profiles.active_name(device_id)));
-            dialog.add_response("cancel", "Cancelar");
-            dialog.add_response("discard", "Descartar");
-            dialog.add_response("save", "Guardar");
+            var dialog = new Adw.AlertDialog(_("Save changes?"),
+                _("The profile “%s” has unsaved changes.").printf(this.profiles.active_name(device_id)));
+            dialog.add_response("cancel", _("Cancel"));
+            dialog.add_response("discard", _("Discard"));
+            dialog.add_response("save", _("Save"));
             dialog.set_response_appearance("discard", Adw.ResponseAppearance.DESTRUCTIVE);
             dialog.set_response_appearance("save", Adw.ResponseAppearance.SUGGESTED);
             dialog.default_response = "save";
@@ -471,17 +508,17 @@ namespace Mousa
         private async void create_profile(string device_id)
         {
             var entry = new Gtk.Entry();
-            entry.placeholder_text = "Nombre del perfil";
+            entry.placeholder_text = _("Profile name");
             entry.activates_default = true;
-            var dialog = new Adw.AlertDialog("Añadir perfil",
-                "Empieza como una copia del perfil actual.");
-            var only_apps = new Gtk.CheckButton.with_label("Usar solo en algunas aplicaciones");
+            var dialog = new Adw.AlertDialog(_("Add profile"),
+                _("It starts as a copy of the current profile."));
+            var only_apps = new Gtk.CheckButton.with_label(_("Use only in some applications"));
             var fields = new Gtk.Box(Gtk.Orientation.VERTICAL, 12);
             fields.append(entry);
             fields.append(only_apps);
             dialog.extra_child = fields;
-            dialog.add_response("cancel", "Cancelar");
-            dialog.add_response("create", "Añadir");
+            dialog.add_response("cancel", _("Cancel"));
+            dialog.add_response("create", _("Add"));
             dialog.set_response_appearance("create", Adw.ResponseAppearance.SUGGESTED);
             dialog.default_response = "create";
             dialog.close_response = "cancel";
@@ -516,22 +553,22 @@ namespace Mousa
                 try {
                     this.profiles.set_active_apps(device_id, apps);
                 } catch (Error e) {
-                    this.toast("No se pudieron cambiar las aplicaciones: %s".printf(e.message));
+                    this.toast(_("Could not change the applications: %s").printf(e.message));
                     return;
                 }
                 this.profile_bar.refresh();
-                this.apply_to_daemon.begin("Aplicaciones guardadas");
+                this.apply_to_daemon.begin(_("Applications saved"));
             });
             chooser.present(this);
         }
 
         private async void delete_profile(string device_id)
         {
-            var dialog = new Adw.AlertDialog("¿Eliminar el perfil?",
-                "Se eliminará «%s» y se cargará otro perfil del dispositivo."
+            var dialog = new Adw.AlertDialog(_("Delete the profile?"),
+                _("“%s” will be deleted and another profile of the device will be loaded.")
                     .printf(this.profiles.active_name(device_id)));
-            dialog.add_response("cancel", "Cancelar");
-            dialog.add_response("delete", "Eliminar");
+            dialog.add_response("cancel", _("Cancel"));
+            dialog.add_response("delete", _("Delete"));
             dialog.set_response_appearance("delete", Adw.ResponseAppearance.DESTRUCTIVE);
             dialog.close_response = "cancel";
             if ((yield dialog.choose(this, null)) != "delete") {

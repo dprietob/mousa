@@ -1,0 +1,9 @@
+# mousa: acceso a los dispositivos Logitech y a /dev/uinput para quien tenga
+# la sesión iniciada (uaccess), sin grupos. El número debe ser menor que 73.
+
+# Receptores (Bolt, Unifying) y dispositivos USB directos.
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", TAG+="uaccess"
+# Bluetooth: sin idVendor; se reconocen por el identificador HID.
+SUBSYSTEM=="hidraw", KERNELS=="0005:046D:*", TAG+="uaccess"
+# Dispositivo virtual con el que se envían las teclas y los botones.
+SUBSYSTEM=="misc", KERNEL=="uinput", TAG+="uaccess", OPTIONS+="static_node=uinput"

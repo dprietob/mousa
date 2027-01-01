@@ -26,7 +26,7 @@ namespace Mousa.Focus
                 this.proxy = yield new DBusProxy.for_bus(BusType.SESSION,
                     DBusProxyFlags.DO_NOT_AUTO_START, null, NAME, PATH, NAME, null);
             } catch (Error e) {
-                warning("No se puede saber qué aplicación está en uso: %s", e.message);
+                warning("Cannot tell which application is in use: %s", e.message);
                 return;
             }
             this.proxy.g_properties_changed.connect(() => this.update());

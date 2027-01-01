@@ -10,7 +10,7 @@ namespace Mousa.Remapping
         public static string describe(RemapAction? action)
         {
             if (action == null) {
-                return "Predeterminado";
+                return _("Default");
             }
             foreach (ActionPreset preset in ActionPreset.all()) {
                 if (preset.action.equals(action)) {
@@ -25,13 +25,13 @@ namespace Mousa.Remapping
             case RemapActionKind.MOUSE_BUTTON:
                 return mouse_label(action.mouse_button);
             case RemapActionKind.SCROLL:
-                return action.scroll_delta >= 0 ? "Scroll arriba" : "Scroll abajo";
+                return action.scroll_delta >= 0 ? _("Scroll up") : _("Scroll down");
             case RemapActionKind.MACRO:
-                return "Macro: " + join(action.macro_codes, ", ");
+                return _("Macro: %s").printf(join(action.macro_codes, ", "));
             case RemapActionKind.COMMAND:
-                return "Comando: " + action.command;
+                return _("Command: %s").printf(action.command);
             default:
-                return "Desactivado";
+                return _("Disabled");
             }
         }
 
@@ -43,7 +43,8 @@ namespace Mousa.Remapping
             }
             GestureActions? gestures = mapping.gestures;
             if (mapping.cid != Mousa.Hidpp.ControlInfo.CID_THUMB_WHEEL) {
-                return describe(mapping.action) + (gestures != null ? " + gestos" : "");
+                return gestures != null
+                    ? _("%s + gestures").printf(describe(mapping.action)) : describe(mapping.action);
             }
             if (gestures == null) {
                 return describe(null);
@@ -59,10 +60,10 @@ namespace Mousa.Remapping
         private static string mouse_label(int button)
         {
             switch (button) {
-            case Linux.Input.BTN_LEFT: return "Clic izquierdo";
-            case Linux.Input.BTN_RIGHT: return "Clic derecho";
-            case Linux.Input.BTN_MIDDLE: return "Clic central";
-            default: return "Botón %d".printf(button);
+            case Linux.Input.BTN_LEFT: return _("Left click");
+            case Linux.Input.BTN_RIGHT: return _("Right click");
+            case Linux.Input.BTN_MIDDLE: return _("Middle click");
+            default: return _("Button %d").printf(button);
             }
         }
 
@@ -79,42 +80,42 @@ namespace Mousa.Remapping
         {
             switch (code) {
             case Linux.Input.KEY_LEFTCTRL: return "Ctrl";
-            case Linux.Input.KEY_RIGHTCTRL: return "Ctrl der.";
-            case Linux.Input.KEY_LEFTSHIFT: return "Mayús";
-            case Linux.Input.KEY_RIGHTSHIFT: return "Mayús der.";
+            case Linux.Input.KEY_RIGHTCTRL: return _("Right Ctrl");
+            case Linux.Input.KEY_LEFTSHIFT: return _("Shift");
+            case Linux.Input.KEY_RIGHTSHIFT: return _("Right Shift");
             case Linux.Input.KEY_LEFTALT: return "Alt";
             case Linux.Input.KEY_RIGHTALT: return "AltGr";
             case Linux.Input.KEY_LEFTMETA: return "Super";
-            case Linux.Input.KEY_RIGHTMETA: return "Super der.";
+            case Linux.Input.KEY_RIGHTMETA: return _("Right Super");
             case Linux.Input.KEY_ESC: return "Esc";
-            case Linux.Input.KEY_ENTER: return "Intro";
-            case Linux.Input.KEY_SPACE: return "Espacio";
-            case Linux.Input.KEY_BACKSPACE: return "Retroceso";
-            case Linux.Input.KEY_DELETE: return "Supr";
+            case Linux.Input.KEY_ENTER: return _("Enter");
+            case Linux.Input.KEY_SPACE: return _("Space");
+            case Linux.Input.KEY_BACKSPACE: return _("Backspace");
+            case Linux.Input.KEY_DELETE: return C_("key", "Delete");
             case Linux.Input.KEY_TAB: return "Tab";
-            case Linux.Input.KEY_HOME: return "Inicio";
-            case Linux.Input.KEY_END: return "Fin";
-            case Linux.Input.KEY_CAPSLOCK: return "Bloq Mayús";
-            case Linux.Input.KEY_VOLUMEUP: return "Subir volumen";
-            case Linux.Input.KEY_VOLUMEDOWN: return "Bajar volumen";
-            case Linux.Input.KEY_MUTE: return "Silencio";
-            case Linux.Input.KEY_PLAYPAUSE: return "Reproducir/Pausar";
-            case Linux.Input.KEY_NEXTSONG: return "Pista siguiente";
-            case Linux.Input.KEY_PREVIOUSSONG: return "Pista anterior";
-            case Linux.Input.KEY_PAGEUP: return "RePág";
-            case Linux.Input.KEY_PAGEDOWN: return "AvPág";
+            case Linux.Input.KEY_HOME: return _("Home");
+            case Linux.Input.KEY_END: return _("End");
+            case Linux.Input.KEY_CAPSLOCK: return _("Caps Lock");
+            case Linux.Input.KEY_VOLUMEUP: return _("Volume up");
+            case Linux.Input.KEY_VOLUMEDOWN: return _("Volume down");
+            case Linux.Input.KEY_MUTE: return _("Mute");
+            case Linux.Input.KEY_PLAYPAUSE: return _("Play/Pause");
+            case Linux.Input.KEY_NEXTSONG: return _("Next track");
+            case Linux.Input.KEY_PREVIOUSSONG: return _("Previous track");
+            case Linux.Input.KEY_PAGEUP: return _("Page Up");
+            case Linux.Input.KEY_PAGEDOWN: return _("Page Down");
             case Linux.Input.KEY_KPPLUS: return "+ (num.)";
             case Linux.Input.KEY_KPMINUS: return "- (num.)";
-            case Linux.Input.KEY_UP: return "Arriba";
-            case Linux.Input.KEY_DOWN: return "Abajo";
-            case Linux.Input.KEY_LEFT: return "Izquierda";
-            case Linux.Input.KEY_RIGHT: return "Derecha";
+            case Linux.Input.KEY_UP: return _("Up");
+            case Linux.Input.KEY_DOWN: return _("Down");
+            case Linux.Input.KEY_LEFT: return _("Left");
+            case Linux.Input.KEY_RIGHT: return _("Right");
             }
             string name = KeyCodeNames.name_for_code(code);
             if (name.has_prefix("KEY_")) {
                 return name.substring(4);
             }
-            return "Tecla %s".printf(name);
+            return _("%s key").printf(name);
         }
     }
 }

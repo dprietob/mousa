@@ -6,6 +6,25 @@ project(
   default_options: ['warning_level=2'],
 )
 
+gnome = import('gnome')
+i18n = import('i18n')
+
+config_data = configuration_data()
+config_data.set_quoted('CONFIG_APP_ID', 'io.github.dprietob.mousa')
+config_data.set_quoted('CONFIG_GETTEXT_PACKAGE', meson.project_name())
+config_data.set_quoted('CONFIG_LOCALEDIR', get_option('prefix') / get_option('localedir'))
+config_data.set_quoted('CONFIG_VERSION', meson.project_version())
+configure_file(output: 'config.h', configuration: config_data)
+
+add_project_arguments(
+  '-DGETTEXT_PACKAGE="@0@"'.format(meson.project_name()),
+  '-I' + meson.current_build_dir(),
+  language: 'c',
+)
+
+subdir('data')
+subdir('po')
+
 # Fuentes compartidas por la GUI y la herramienta de sondeo, organizadas por
 # módulos como en el resto de proyectos: cada módulo tiene models/ (datos),
 # services/ (lógica sin estado), actions/, controllers/ y ui/.
@@ -16,6 +35,8 @@ shared_sources = files(
   'src/modules/Hidpp/models/BacklightInfo.vala',
   'src/modules/Hidpp/models/OsDescriptor.vala',
   'src/modules/Hidpp/models/HostInfo.vala',
+  'src/modules/Hidpp/models/WheelInfo.vala',
+  'src/modules/Hidpp/models/DpiRange.vala',
   'src/modules/Hidpp/services/HidppTransport.vala',
   'src/modules/Hidpp/services/Hidpp20Client.vala',
   'src/modules/Hidpp/services/NotificationBuffer.vala',
@@ -92,7 +113,7 @@ vala_args = [
 ]
 
 # Estilos y definiciones de dispositivos incluidos en el binario de la GUI
-gui_resources = import('gnome').compile_resources(
+gui_resources = gnome.compile_resources(
   'mousa-resources',
   'data/mousa.gresource.xml',
   source_dir: 'data',
@@ -102,6 +123,7 @@ gui_resources = import('gnome').compile_resources(
 executable(
   'mousa',
   gui_sources + gui_resources,
+  files('src/Config.vapi'),
   dependencies: [glib_dep, gobject_dep, gio_dep, json_dep, gtk4_dep, adw_dep, m_dep],
   vala_args: vala_args,
   install: true,
@@ -137,7 +159,7 @@ configure_file(
   input: 'packaging/mousa.service.in',
   output: 'mousa.service',
   configuration: { 'bindir': get_option('prefix') / get_option('bindir') },
-  install_dir: get_option('prefix') / get_option('libdir') / 'systemd' / 'user',
+  install_dir: get_option('prefix') / 'lib' / 'systemd' / 'user',
 )
 
 # Extensión de GNOME Shell para los perfiles por aplicación
@@ -148,15 +170,13 @@ install_subdir(
 
 # Integración con el sistema: permisos sobre hidraw/uinput y carga del
 # módulo uinput al arrancar (ver packaging/).
-install_data(
-  'packaging/99-mousa.rules',
-  install_dir: '/usr/lib/udev/rules.d',
-)
-install_data(
-  'packaging/mousa.conf',
-  install_dir: '/usr/lib/tmpfiles.d',
-)
-install_data(
-  'packaging/uinput.conf',
-  install_dir: '/usr/lib/modules-load.d',
-)
+if get_option('system_files')
+  install_data(
+    'packaging/70-mousa.rules',
+    install_dir: '/usr/lib/udev/rules.d',
+  )
+  install_data(
+    'packaging/mousa-uinput.conf',
+    install_dir: '/usr/lib/modules-load.d',
+  )
+endif

@@ -16,8 +16,6 @@ namespace Mousa.Remapping
     public class ProfileController : Object
     {
 
-        public const string DEFAULT_NAME = "Predeterminado";
-
         public string path { get; private set; }
         public RemapProfile profile { get; private set; }
 
@@ -38,7 +36,7 @@ namespace Mousa.Remapping
                 try {
                     this.general = RemapProfile.load_from_file(path);
                 } catch (Error e) {
-                    warning("No se pudo cargar %s: %s", path, e.message);
+                    warning("Could not load %s: %s", path, e.message);
                     this.file_invalid = true;
                 }
             }
@@ -99,7 +97,7 @@ namespace Mousa.Remapping
             try {
                 return this.store.load(device_id, name);
             } catch (Error e) {
-                warning("No se pudo leer el perfil «%s»: %s", name, e.message);
+                warning("Could not read the profile “%s”: %s", name, e.message);
                 return null;
             }
         }
@@ -120,6 +118,8 @@ namespace Mousa.Remapping
                 this.store.save(device_id, this.active_name(device_id), part);
                 if (part.apps.length == 0) {
                     this.general.replace_device(device_id, part);
+                    // Fijar el nombre: el predeterminado depende del idioma.
+                    this.general.active_profiles.set(device_id, this.active_name(device_id));
                 }
             }
             this.saved = this.profile.copy();
@@ -135,7 +135,7 @@ namespace Mousa.Remapping
 
         private string general_name(string device_id)
         {
-            return this.general.active_profiles.get(device_id) ?? DEFAULT_NAME;
+            return this.general.active_profiles.get(device_id) ?? _("Default");
         }
 
         // Aplicaciones del perfil activo; vacío si es general.
@@ -253,7 +253,7 @@ namespace Mousa.Remapping
             }
             string? other = this.other_general(device_id);
             if (other == null) {
-                throw new IOError.FAILED("Es el único perfil general del dispositivo");
+                throw new IOError.FAILED(_("It is the only general profile of the device"));
             }
             this.activate(device_id, other, this.store.load(device_id, other));
             if (this.store.exists(device_id, name)) {

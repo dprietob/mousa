@@ -90,7 +90,7 @@ namespace Mousa.Remapping
         {
             this.feat_idx = this.client.reprog4_index();
             if (this.feat_idx < 0) {
-                warning("%s: sin acceso a los controles (%s)", this.device_id, this.client.last_error);
+                warning("%s: cannot access the controls (%s)", this.device_id, this.client.last_error);
                 return false;
             }
             ControlInfo[] table = new ListControlsAction(this.client).execute();
@@ -111,7 +111,7 @@ namespace Mousa.Remapping
                     }
                 }
                 if (!divertable) {
-                    warning("%s: el control 0x%04X no se puede reasignar; se ignora",
+                    warning("%s: control 0x%04X cannot be reassigned; ignored",
                         this.device_id, cid);
                     continue;
                 }
@@ -137,12 +137,12 @@ namespace Mousa.Remapping
         {
             int index = this.client.thumb_wheel_index();
             if (index < 0 && this.client.ping(1500) != null) {
-                warning("%s: no tiene rueda horizontal; se ignora", this.device_id);
+                warning("%s: has no horizontal wheel; ignored", this.device_id);
                 return true;
             }
             int resolution = this.client.thumb_wheel_resolution();
             if (resolution <= 0 || !this.client.set_thumb_wheel_diverted(false)) {
-                warning("%s: no se pudo preparar la rueda horizontal (%s)",
+                warning("%s: could not prepare the horizontal wheel (%s)",
                     this.device_id, this.client.last_error);
                 return false;
             }
@@ -170,7 +170,7 @@ namespace Mousa.Remapping
                 ControlState wanted = mapping == null ? ControlState.NATIVE
                     : mapping.gestures != null ? ControlState.RAW_XY : ControlState.DIVERTED;
                 if (!this.set_state(control, wanted)) {
-                    warning("%s: no se pudo configurar 0x%04X (%s)",
+                    warning("%s: could not configure 0x%04X (%s)",
                         this.device_id, control.cid, this.client.last_error);
                     return false;
                 }
@@ -178,7 +178,7 @@ namespace Mousa.Remapping
             bool thumb = this.thumb_idx >= 0 && this.find(ControlInfo.CID_THUMB_WHEEL) != null;
             if (thumb != this.thumb_diverted) {
                 if (!this.client.set_thumb_wheel_diverted(thumb)) {
-                    warning("%s: no se pudo configurar la rueda horizontal (%s)",
+                    warning("%s: could not configure the horizontal wheel (%s)",
                         this.device_id, this.client.last_error);
                     return false;
                 }
@@ -391,38 +391,53 @@ namespace Mousa.Remapping
                     bool enabled = settings.has_backlight_enabled ? settings.backlight_enabled : info.enabled;
                     int mode = settings.backlight_mode >= 0 ? settings.backlight_mode : info.mode();
                     if (client.set_backlight(enabled, mode)) {
-                        message("Ajuste %s: backlight enabled=%s mode=%d",
+                        message("%s: backlight enabled=%s mode=%d",
                             id, enabled.to_string(), mode);
                     } else {
-                        warning("%s: no se pudo aplicar backlight", id);
+                        warning("%s: could not apply backlight", id);
                     }
                 }
             }
             if (settings.backlight_level >= 0) {
                 if (!client.set_backlight_level((uint8) settings.backlight_level)) {
-                    warning("%s: no se pudo aplicar backlight_level", id);
+                    warning("%s: could not apply backlight_level", id);
                 }
             }
             if (settings.fn_swap >= 0) {
                 if (client.set_fn_swap(settings.fn_swap == 1)) {
-                    message("Ajuste %s: fn_swap=%d", id, settings.fn_swap);
+                    message("%s: fn_swap=%d", id, settings.fn_swap);
                 } else {
-                    warning("%s: no se pudo aplicar fn_swap", id);
+                    warning("%s: could not apply fn_swap", id);
                 }
             }
             if (settings.disable_mask >= 0) {
                 if (client.set_disable_mask(settings.disable_mask)) {
-                    message("Ajuste %s: disable_mask=0x%02X", id, settings.disable_mask);
+                    message("%s: disable_mask=0x%02X", id, settings.disable_mask);
                 } else {
-                    warning("%s: no se pudo aplicar disable_mask", id);
+                    warning("%s: could not apply disable_mask", id);
                 }
             }
             if (settings.os != "") {
                 if (client.set_os_by_name(settings.os)) {
-                    message("Ajuste %s: os=%s", id, settings.os);
+                    message("%s: os=%s", id, settings.os);
                 } else {
-                    warning("%s: SO «%s» no disponible en el dispositivo", id, settings.os);
+                    warning("%s: the device has no “%s” layout", id, settings.os);
                 }
+            }
+            if (settings.dpi > 0 && !client.set_dpi(settings.dpi)) {
+                warning("%s: could not apply dpi", id);
+            }
+            if (settings.wheel_mode >= 0 || settings.wheel_threshold >= 0) {
+                WheelInfo? wheel = client.get_wheel();
+                if (wheel == null || !client.set_wheel(
+                    settings.wheel_mode >= 0 ? (WheelMode) settings.wheel_mode : wheel.mode,
+                    settings.wheel_threshold >= 0 ? settings.wheel_threshold : wheel.threshold)) {
+                    warning("%s: could not apply the wheel mode", id);
+                }
+            }
+            if (settings.wheel_inverted >= 0
+                && !client.set_wheel_inverted(settings.wheel_inverted == 1)) {
+                warning("%s: could not reverse the wheel", id);
             }
         }
 

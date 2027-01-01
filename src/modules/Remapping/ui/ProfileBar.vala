@@ -37,7 +37,7 @@ namespace Mousa.Remapping
             this.apps_button.clicked.connect(() => this.apps_requested());
             this.append(this.apps_button);
 
-            var title = new Gtk.Label("Perfil");
+            var title = new Gtk.Label(_("Profile"));
             title.add_css_class("heading");
             this.append(title);
 
@@ -51,12 +51,12 @@ namespace Mousa.Remapping
             this.append(this.dropdown);
 
             var add_button = new Gtk.Button.from_icon_name("list-add-symbolic");
-            add_button.tooltip_text = "Añadir perfil";
+            add_button.tooltip_text = _("Add profile");
             add_button.clicked.connect(() => this.create_requested());
             this.append(add_button);
 
             this.delete_button = new Gtk.Button.from_icon_name("user-trash-symbolic");
-            this.delete_button.tooltip_text = "Eliminar este perfil";
+            this.delete_button.tooltip_text = _("Delete this profile");
             this.delete_button.clicked.connect(() => this.delete_requested());
             this.append(this.delete_button);
 
@@ -79,8 +79,8 @@ namespace Mousa.Remapping
             this.apps_button.visible = apps.length > 0;
             if (apps.length > 0) {
                 string text = AppNames.describe(apps);
-                this.apps_label.label = "Solo en %s".printf(text);
-                this.apps_button.tooltip_text = "%s\nPulsa para cambiar las aplicaciones".printf(text);
+                this.apps_label.label = _("Only in %s").printf(text);
+                this.apps_button.tooltip_text = _("%s\nClick to change the applications").printf(text);
             }
             this.loading = false;
         }

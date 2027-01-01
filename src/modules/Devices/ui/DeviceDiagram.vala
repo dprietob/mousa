@@ -56,7 +56,7 @@ namespace Mousa.Devices
             try {
                 this.texture = Gdk.Texture.from_file(File.new_for_uri(definition.image_uri));
             } catch (Error e) {
-                warning("No se pudo cargar %s: %s", definition.image_uri, e.message);
+                warning("Could not load %s: %s", definition.image_uri, e.message);
             }
         }
 

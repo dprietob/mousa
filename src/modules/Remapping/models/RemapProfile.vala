@@ -38,7 +38,7 @@ namespace Mousa.Remapping
 
             var root = parser.get_root();
             if (root == null || root.get_node_type() != Json.NodeType.OBJECT) {
-                throw new IOError.INVALID_DATA("La configuración debe ser un objeto JSON.");
+                throw new IOError.INVALID_DATA("The configuration must be a JSON object.");
             }
 
             var profile = new RemapProfile();
@@ -406,6 +406,22 @@ namespace Mousa.Remapping
                 builder.set_member_name("os");
                 builder.add_string_value(settings.os);
             }
+            if (settings.dpi > 0) {
+                builder.set_member_name("dpi");
+                builder.add_int_value(settings.dpi);
+            }
+            if (settings.wheel_mode >= 0) {
+                builder.set_member_name("wheel_mode");
+                builder.add_string_value(((WheelMode) settings.wheel_mode).to_name());
+            }
+            if (settings.wheel_threshold >= 0) {
+                builder.set_member_name("wheel_threshold");
+                builder.add_int_value(settings.wheel_threshold);
+            }
+            if (settings.wheel_inverted >= 0) {
+                builder.set_member_name("wheel_inverted");
+                builder.add_boolean_value(settings.wheel_inverted == 1);
+            }
             builder.end_object();
         }
 
@@ -462,6 +478,22 @@ namespace Mousa.Remapping
             if (obj.has_member("os")) {
                 settings.os = obj.get_string_member("os");
             }
+            if (obj.has_member("dpi")) {
+                settings.dpi = (int) obj.get_int_member("dpi");
+            }
+            if (obj.has_member("wheel_mode")) {
+                string name = obj.get_string_member("wheel_mode");
+                settings.wheel_mode = WheelMode.from_name(name);
+                if (settings.wheel_mode < 0) {
+                    throw new IOError.INVALID_DATA("Unknown wheel mode: “%s”".printf(name));
+                }
+            }
+            if (obj.has_member("wheel_threshold")) {
+                settings.wheel_threshold = (int) obj.get_int_member("wheel_threshold");
+            }
+            if (obj.has_member("wheel_inverted")) {
+                settings.wheel_inverted = obj.get_boolean_member("wheel_inverted") ? 1 : 0;
+            }
             return settings;
         }
 
@@ -474,7 +506,7 @@ namespace Mousa.Remapping
             case "INSERT": case "INS": return 0x08;
             case "WIN": case "SUPER": case "META": return 0x10;
             default:
-                throw new IOError.INVALID_DATA("Tecla desactivable no reconocida: «%s»".printf(name));
+                throw new IOError.INVALID_DATA("Unknown key to disable: “%s”".printf(name));
             }
         }
 
@@ -564,7 +596,7 @@ namespace Mousa.Remapping
                     } else if (c >= 'A' && c <= 'F') {
                         digit = (int) c - 'A' + 10;
                     } else {
-                        throw new IOError.INVALID_DATA("cid no válido: «%s»".printf(value));
+                        throw new IOError.INVALID_DATA("Invalid cid: “%s”".printf(value));
                     }
                     result = result * 16 + digit;
                 }
@@ -610,7 +642,7 @@ namespace Mousa.Remapping
                 action.kind = RemapActionKind.NONE;
                 break;
             default:
-                throw new IOError.INVALID_DATA("Tipo de acción no soportado: «%s»".printf(type));
+                throw new IOError.INVALID_DATA("Unsupported action type: “%s”".printf(type));
             }
             return action;
         }
@@ -641,7 +673,7 @@ namespace Mousa.Remapping
         {
             int code = KeyCodeNames.code_for_name(name);
             if (code < 0) {
-                throw new IOError.INVALID_DATA("Nombre de tecla no reconocido: «%s»".printf(name));
+                throw new IOError.INVALID_DATA("Unknown key name: “%s”".printf(name));
             }
             return code;
         }

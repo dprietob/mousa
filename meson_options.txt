@@ -1,0 +1,2 @@
+option('system_files', type: 'boolean', value: true,
+  description: 'Install the udev rules and boot files (not needed for a per-user prefix)')

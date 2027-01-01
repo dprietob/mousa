@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.dprietob.mousa</id>
+
+  <name>Mousa</name>
+  <summary translatable="yes">Configure Logitech mice and keyboards</summary>
+
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+
+  <developer id="com.dprietob">
+    <name translatable="no">Daniel Prieto</name>
+  </developer>
+
+  <description>
+    <p translatable="yes">Mousa configures the buttons, gestures and settings of your Logitech mouse and keyboard from a picture of the device.</p>
+    <p translatable="yes">Features:</p>
+    <ul>
+      <li translatable="yes">Assign keys, shortcuts, macros or commands to buttons and special keys.</li>
+      <li translatable="yes">Mouse gestures and horizontal wheel actions.</li>
+      <li translatable="yes">Pointer speed, wheel behavior and keyboard backlight.</li>
+      <li translatable="yes">Several profiles per device, which can change with the application in use.</li>
+    </ul>
+    <p translatable="yes">Mousa is an independent project, not affiliated with or endorsed by Logitech.</p>
+  </description>
+
+  <launchable type="desktop-id">io.github.dprietob.mousa.desktop</launchable>
+
+  <url type="homepage">https://github.com/dprietob/mousa</url>
+  <url type="bugtracker">https://github.com/dprietob/mousa/issues</url>
+  <url type="vcs-browser">https://github.com/dprietob/mousa</url>
+
+  <content_rating type="oars-1.1" />
+
+  <releases>
+    <release version="0.1.0" date="2027-01-02" type="development">
+      <description>
+        <p translatable="yes">First development version.</p>
+      </description>
+    </release>
+  </releases>
+</component>
