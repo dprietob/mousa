@@ -5,9 +5,8 @@ namespace Mousa.Devices
 
     // Abre sesiones HID++ con los dispositivos detrás de un nodo hidraw.
     // En un receptor hay que encontrar primero su interfaz HID++ (las demás
-    // son teclado/ratón/DJ): se identifica porque al hacer ping al slot 1
-    // el receptor contesta (éxito, o trama de error si el slot está vacío),
-    // mientras que en el resto hay silencio total. Los dispositivos BT
+    // son teclado/ratón/DJ), la única en la que responde a la lectura de
+    // sus registros. Los dispositivos BT
     // directos solo aceptan tramas largas y tardan en despertar.
     public class DeviceConnector : Object
     {
@@ -40,27 +39,12 @@ namespace Mousa.Devices
 
         private static DeviceSession[] connect_receiver(HidNode node, HidrawTransport transport)
         {
-            // Identificar la interfaz HID++: ping paciente al slot 1.
-            string? first_proto = null;
-            bool is_hidpp_iface = false;
-            for (int attempt = 0; attempt < 3 && !is_hidpp_iface; attempt++) {
-                var first = new Hidpp20Client(transport, 1);
-                first_proto = first.ping(1500);
-                is_hidpp_iface = first_proto != null || first.last_error_code >= 0;
-            }
-            if (!is_hidpp_iface) {
+            if (!new ReceiverClient(transport).responds()) {
                 return {};
             }
 
             DeviceSession[] sessions = {};
-            if (first_proto != null) {
-                var first = new Hidpp20Client(transport, 1);
-                sessions += new DeviceSession(node, 1, transport, first, first_proto);
-            }
             for (uint8 slot = 1; slot <= 6; slot++) {
-                if (slot == 1 && first_proto != null) {
-                    continue;
-                }
                 // Paciente: un dispositivo dormido tarda en despertar por radio.
                 string? proto = null;
                 Hidpp20Client? client = null;

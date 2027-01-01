@@ -66,7 +66,6 @@ Notas por transporte:
 ## Daemon en segundo plano (systemd --user)
 
 ```sh
-cp packaging/mappings.example.json ~/.config/mousa/mappings.json  # edítalo a tu gusto
 cp build/mousa-daemon ~/.local/bin/
 sed "s|/usr/local/bin|$HOME/.local/bin|" build/mousa.service \
     > ~/.config/systemd/user/mousa.service
@@ -85,7 +84,12 @@ pulsaciones a la acción configurada (`key`, `combo`, `mouse_button`,
 `scroll`, `macro`, `command`, `none`). La rueda horizontal usa
 `"cid": "thumb_wheel"` y una acción por sentido de giro en `gestures`
 (`up` y `down`). Al parar el servicio se restauran
-los desvíos. Sin systemd: `mousa-daemon [--config RUTA] [--duration SEG]`.
+los desvíos. Hay un ejemplo en `packaging/mappings.example.json`.
+
+El daemon configura los dispositivos ausentes cuando aparecen y vuelve a
+aplicar el perfil a los que se apagan, cambian de equipo o se reconectan.
+
+Sin systemd: `mousa-daemon [--config RUTA] [--duration SEG]`.
 
 ## Estructura
 
@@ -122,4 +126,5 @@ en la raíz de `src/`.
       dispositivo
 - [x] Rueda horizontal: una acción por sentido de giro
 - [x] Varios perfiles por dispositivo (añadir, eliminar y cargar)
-- [ ] Reconexión automática del daemon
+- [x] Reconexión automática del daemon (probada con un receptor simulado:
+      `meson test -C build`)

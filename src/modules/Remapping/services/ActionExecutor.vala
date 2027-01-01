@@ -18,7 +18,7 @@ namespace Mousa.Remapping
             this.injector = injector;
         }
 
-        public void execute_press(RemapAction action)
+        public virtual void execute_press(RemapAction action)
         {
             this.mutex.lock();
             switch (action.kind) {
@@ -52,14 +52,14 @@ namespace Mousa.Remapping
             this.mutex.unlock();
         }
 
-        public void scroll_horizontal(int delta)
+        public virtual void scroll_horizontal(int delta)
         {
             this.mutex.lock();
             this.injector.scroll(0, delta);
             this.mutex.unlock();
         }
 
-        public void execute_release(RemapAction action)
+        public virtual void execute_release(RemapAction action)
         {
             this.mutex.lock();
             if (action.kind == RemapActionKind.MOUSE_BUTTON) {

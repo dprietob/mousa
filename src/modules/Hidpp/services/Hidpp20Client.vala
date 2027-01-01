@@ -51,6 +51,10 @@ public class Hidpp20Client : Object {
 		int64 deadline = GLib.get_monotonic_time() + (int64) timeout_ms * 1000;
 		while (true) {
 			int64 remain_us = deadline - GLib.get_monotonic_time();
+			if (this.transport.closed) {
+				this.last_error = "dispositivo desconectado";
+				return null;
+			}
 			if (remain_us <= 0) {
 				this.last_error = "timeout esperando respuesta (dev 0x%02X)".printf(this.devnumber);
 				return null;
@@ -315,7 +319,12 @@ public class Hidpp20Client : Object {
 	public ControlEvent? read_event(int feat_idx, int timeout_ms, int thumb_idx = -1) {
 		uint8 devn;
 		uint8[]? p = this.read_notification(timeout_ms, out devn);
-		if (p == null || p.length < 4) {
+		return p != null ? parse_event(p, feat_idx, thumb_idx) : null;
+	}
+
+	// Interpreta el payload de una notificación ya leída.
+	public static ControlEvent? parse_event(uint8[] p, int feat_idx, int thumb_idx = -1) {
+		if (p.length < 4) {
 			return null;
 		}
 		if (thumb_idx >= 0 && p[0] == (uint8) thumb_idx && p[1] == 0) {
@@ -355,6 +364,13 @@ public class Hidpp20Client : Object {
 	private static int16 signed16(uint8 hi, uint8 lo) {
 		int v = (hi << 8) | lo;
 		return (int16) (v >= 32768 ? v - 65536 : v);
+	}
+
+	// WIRELESS_DEVICE_STATUS (0x1D4B): su evento 0 [estado, petición, motivo]
+	// avisa de que el dispositivo ha vuelto; petición = 1 si ha perdido la
+	// configuración y necesita que el software la aplique de nuevo.
+	public int wireless_status_index() {
+		return this.feature_index(0x1D4B);
 	}
 
 	// --- THUMB_WHEEL (0x2150) ---

@@ -5,6 +5,9 @@ using Mousa.Input;
 //
 //   mousa-daemon [--config RUTA] [--duration SEG]
 //
+// Los dispositivos ausentes se configuran cuando aparecen y los que vuelven,
+// de nuevo.
+//
 // Sin --duration corre hasta recibir SIGINT/SIGTERM (pensado para el
 // servicio systemd --user). --duration existe para pruebas acotadas.
 int main(string[] args)
@@ -37,6 +40,11 @@ int main(string[] args)
         stdout.printf("  %s\n", mapping.to_string());
     }
 
+    if (profile.device_ids().length == 0) {
+        stdout.printf("El perfil no configura ningún dispositivo; nada que hacer.\n");
+        return 0;
+    }
+
     var injector = new UinputInjector();
     try {
         injector.create("Mousa Remap");
@@ -45,7 +53,7 @@ int main(string[] args)
         return 2;
     }
 
-    var controller = new RemapDaemonController(profile, injector);
+    var controller = new RemapDaemonController(profile, new ActionExecutor(injector));
     try {
         controller.start();
     } catch (Error e) {
@@ -53,12 +61,8 @@ int main(string[] args)
         injector.destroy();
         return 1;
     }
-    // Con solo ajustes sigue en marcha: ya los ha aplicado y no es un fallo.
-    if (controller.active_sessions == 0 && controller.configured_devices == 0) {
-        stderr.printf("Sin dispositivos con configuración aplicable; nada que hacer.\n");
-        injector.destroy();
-        return 1;
-    }
+
+    stdout.flush(); // con systemd la salida no es un terminal
 
     var loop = new MainLoop(null, false);
     GLib.Unix.signal_add(Posix.SIGINT, () => {

@@ -18,6 +18,8 @@ shared_sources = files(
   'src/modules/Hidpp/models/HostInfo.vala',
   'src/modules/Hidpp/services/HidppTransport.vala',
   'src/modules/Hidpp/services/Hidpp20Client.vala',
+  'src/modules/Hidpp/services/NotificationBuffer.vala',
+  'src/modules/Hidpp/services/ReceiverClient.vala',
   'src/modules/Devices/models/HidNode.vala',
   'src/modules/Devices/models/DeviceSession.vala',
   'src/modules/Devices/models/DeviceSettings.vala',
@@ -36,6 +38,8 @@ shared_sources = files(
   'src/modules/Remapping/actions/ListControlsAction.vala',
   'src/modules/Remapping/actions/SetDiversionAction.vala',
   'src/modules/Remapping/actions/RemapControlAction.vala',
+  'src/modules/Remapping/controllers/DeviceRemapper.vala',
+  'src/modules/Remapping/controllers/NodeWorker.vala',
   'src/modules/Remapping/controllers/RemapDaemonController.vala',
 )
 
@@ -116,6 +120,14 @@ executable(
   vala_args: vala_args,
   install: true,
 )
+
+# Pruebas sin hardware (meson test -C build)
+test('reconexion', executable(
+  'reconnect-test',
+  shared_sources + files('tests/ReconnectTest.vala'),
+  dependencies: [glib_dep, gobject_dep, gio_dep, json_dep],
+  vala_args: vala_args,
+))
 
 configure_file(
   input: 'packaging/mousa.service.in',

@@ -341,7 +341,7 @@ namespace Mousa
         {
             var entry = new Gtk.Entry();
             entry.text = this.host_labels.get_label(info.device_id, host.index);
-            entry.placeholder_text = "Por ejemplo, CachyOS";
+            entry.placeholder_text = "Por ejemplo, Windows 11";
             entry.activates_default = true;
             var dialog = new Adw.AlertDialog("Etiqueta del equipo %d".printf(host.index + 1),
                 "El dispositivo lo conoce como «%s». Déjala vacía para usar lo que comunique."

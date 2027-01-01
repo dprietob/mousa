@@ -41,6 +41,7 @@ private int parse_hex_value(string s_in) {
 // Transporte en memoria para pruebas: reproduce la secuencia de respuestas
 // que daría un dispositivo BT directo (número 0xFF, respuesta con 0x00).
 public class FakeTransport : Object, HidppTransport {
+	public bool closed { get { return false; } }
 	// Cola propia: Vala no admite arrays dentro de contenedores genéricos ni
 	// arrays apilados; guardamos cada trama como cadena hexadecimal.
 	private string[] responses = {};

@@ -32,11 +32,15 @@ public interface HidppTransport : Object {
 	// Descarta todo lo que haya en el búfer de entrada (implementación real).
 	public abstract void drain();
 	public abstract string describe { owned get; }
+	// true cuando el nodo ha desaparecido: no volverá a dar tramas.
+	public abstract bool closed { get; }
 }
 
 public class HidrawTransport : Object, HidppTransport {
 	public string path { get; private set; }
 	private int fd = -1;
+	private bool _closed = false;
+	public bool closed { get { return this._closed; } }
 
 	public HidrawTransport(string path) throws Error {
 		this.path = path;
@@ -63,6 +67,9 @@ public class HidrawTransport : Object, HidppTransport {
 
 	public bool write_frame(uint8[] frame) {
 		long written = Posix.write(this.fd, frame, (size_t) frame.length);
+		if (written < 0 && Posix.errno == Posix.ENODEV) {
+			this._closed = true;
+		}
 		return written == (long) frame.length;
 	}
 
@@ -74,9 +81,16 @@ public class HidrawTransport : Object, HidppTransport {
 		if (ready <= 0) {
 			return null;
 		}
+		if ((fds[0].revents & (Posix.POLLHUP | Posix.POLLERR | Posix.POLLNVAL)) != 0) {
+			this._closed = true;
+			return null;
+		}
 		uint8[] buf = new uint8[64];
 		long n = Posix.read(this.fd, buf, (size_t) 64);
 		if (n <= 0) {
+			if (n == 0 || (Posix.errno != Posix.EAGAIN && Posix.errno != Posix.EINTR)) {
+				this._closed = true;
+			}
 			return null;
 		}
 		buf.resize((int) n);
